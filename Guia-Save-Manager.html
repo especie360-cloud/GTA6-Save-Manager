@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GTA VI · Gestor de Partidas — Guía Oficial (v1.0.2)</title>
+<title>GTA VI · Gestor de Partidas — Guía Oficial (v1.0.3)</title>
 <link rel="icon" href="assets/vice-icon.ico" type="image/x-icon">
 <style>
   :root {
@@ -813,7 +813,7 @@
       </div>
     </a>
     <div class="top-controls">
-      <span class="ver-pill">v1.0.2</span>
+      <span class="ver-pill">v1.0.3</span>
       <div class="lang-switch" role="group" aria-label="Language">
         <button class="lang-btn active" id="btnEs" onclick="setLang('es')">ES</button>
         <button class="lang-btn" id="btnEn" onclick="setLang('en')">EN</button>
@@ -1422,8 +1422,8 @@
     </section>
 
     <footer>
-      <span data-lang="es">GTA VI · Gestor de Partidas v1.0.2 — Hecho para la comunidad de VODKA &amp; LARP · 100% local y sin telemetría.</span>
-      <span data-lang="en">GTA VI · Save Manager v1.0.2 — Built for the VODKA &amp; LARP community · 100% local, zero telemetry.</span>
+      <span data-lang="es">GTA VI · Gestor de Partidas v1.0.3 — Hecho para la comunidad de VODKA &amp; LARP · 100% local y sin telemetría.</span>
+      <span data-lang="en">GTA VI · Save Manager v1.0.3 — Built for the VODKA &amp; LARP community · 100% local, zero telemetry.</span>
     </footer>
   </main>
 </div>
@@ -1465,8 +1465,8 @@
     currentLang = (lang === 'en') ? 'en' : 'es';
     document.documentElement.lang = currentLang;
     document.title = currentLang === 'en'
-      ? 'GTA VI · Save Manager — Official Guide (v1.0.2)'
-      : 'GTA VI · Gestor de Partidas — Guía Oficial (v1.0.2)';
+      ? 'GTA VI · Save Manager — Official Guide (v1.0.3)'
+      : 'GTA VI · Gestor de Partidas — Guía Oficial (v1.0.3)';
     document.getElementById('btnEs').classList.toggle('active', currentLang === 'es');
     document.getElementById('btnEn').classList.toggle('active', currentLang === 'en');
     try { localStorage.setItem('gta6_sm_guide_lang', currentLang); } catch (e) {}

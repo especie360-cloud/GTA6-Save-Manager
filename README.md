@@ -5,7 +5,7 @@
 <h1 align="center">🌴 GTA VI · Save Manager</h1>
 
 <p align="center">
-  <strong>v1.0.2</strong> · Bilingual <strong>EN / ES</strong> · Unified campaign timeline for <strong>VODKA v0.7.7</strong> &amp; <strong>LARP More Better v0.6.3</strong> · In-game <strong>F2</strong> Smartphone Overlay + Xbox Controller
+  <strong>v1.0.3</strong> · Bilingual <strong>EN / ES</strong> · Unified campaign timeline for <strong>VODKA v0.7.7</strong> &amp; <strong>LARP More Better v0.6.3</strong> · In-game <strong>F2</strong> Smartphone Overlay + Xbox Controller
 </p>
 
 ---
@@ -60,7 +60,7 @@ Both **VODKA v0.7.7** and **LARP More Better v0.6.3** share the exact same missi
 
 ## 🚀 Quick Start
 
-1. Download **`GTA6-Save-Manager-v1.0.2.zip`** from **[Releases](../../releases/latest)**.
+1. Download **`GTA6-Save-Manager-v1.0.3.zip`** from **[Releases](../../releases/latest)**.
 2. Extract it anywhere (ideally next to your `VODKA` and/or `LARP` folders for automatic detection).
 3. Run **`Abrir-Save-Manager.cmd`** (if your port lives on another path or drive, add it via the **`+`** button).
 4. *(Optional)* Run **`Crear-Acceso-Directo.cmd`** to create a Desktop shortcut with the Vice City palm icon.

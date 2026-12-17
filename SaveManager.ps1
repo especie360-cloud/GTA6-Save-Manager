@@ -147,7 +147,7 @@ public class SaveMgrF2HotkeyListener : NativeWindow, IDisposable {
 }
 
 $ErrorActionPreference = 'Stop'
-$script:AppVersion = 'v1.0.2'
+$script:AppVersion = 'v1.0.3'
 
 # --- Rutas base ---
 $AppRoot      = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -1099,14 +1099,28 @@ function Record-GameplaySave($port, $saveInfo, [string]$customNote = '') {
     $curNum   = Get-ActiveCursor $port.Id
     $curItem  = $archived | Where-Object { $_.Number -eq $curNum } | Select-Object -First 1
 
-    if ($curItem -and $curItem.Sha256 -eq $saveInfo.Sha256) {
-        return [pscustomobject]@{ Status = 'duplicate'; Number = $curNum; Message = (TF 'FooterNoChangeFmt' @($curItem.NumLabel)) }
+    # 1. Deduplicación global por SHA-256: si este archivo exacto ya existe en la lista (ej. al cambiar de port),
+    #    no se vuelve a archivar encima de otra misión; solo apuntamos el cursor a ese slot existente.
+    $exactMatch = $archived | Where-Object { $_.Sha256 -eq $saveInfo.Sha256 } | Select-Object -First 1
+    if ($exactMatch) {
+        if ($exactMatch.Number -ne $curNum) { Set-ActiveCursor $port.Id $exactMatch.Number }
+        return [pscustomobject]@{ Status = 'duplicate'; Number = $exactMatch.Number; Message = (TF 'FooterNoChangeFmt' @($exactMatch.NumLabel)) }
     }
 
     if ($curItem -and (-not $curItem.IsManualCap) -and (-not $curItem.Pinned) -and ($curItem.MissionName -ieq $saveInfo.MissionName)) {
         $targetNum = $curNum
     } else {
         $targetNum = Get-NextUnlockedSlotNumber ($curNum + 1) $archived
+        # Evitar dos slots seguidos con el mismo nombre de misión si el slot posterior ya corresponde a esta misión
+        $existingCand = $archived | Where-Object { $_.Number -eq $targetNum } | Select-Object -First 1
+        if ($existingCand -and ($existingCand.MissionName -ine $saveInfo.MissionName)) {
+            $sameLater = $archived | Where-Object {
+                $_.Number -gt $targetNum -and (-not $_.Pinned) -and (-not $_.IsManualCap) -and ($_.MissionName -ieq $saveInfo.MissionName)
+            } | Sort-Object Number | Select-Object -First 1
+            if ($sameLater) {
+                $targetNum = $sameLater.Number
+            }
+        }
     }
 
     $existingTarget = $archived | Where-Object { $_.Number -eq $targetNum } | Select-Object -First 1
@@ -1906,9 +1920,9 @@ $script:Config.OverlayAutoToast = $true
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="GTA6SaveHUD" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
-        ResizeMode="NoResize" SizeToContent="WidthAndHeight" FontFamily="Segoe UI">
-    <Border Name="OvCard" Background="#E6150E24" BorderBrush="#CC5A3378" BorderThickness="1.2"
-            CornerRadius="11" Margin="6" MaxWidth="400" MinWidth="295">
+        ResizeMode="NoResize" Width="376" SizeToContent="Height" FontFamily="Segoe UI">
+    <Border Name="OvCard" Background="#E8150E24" BorderBrush="#CC5A3378" BorderThickness="1.2"
+            CornerRadius="11" Margin="6">
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="4"/>
@@ -1930,15 +1944,15 @@ $script:Config.OverlayAutoToast = $true
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Border Background="#993A1830" BorderBrush="#FF6588" BorderThickness="1" CornerRadius="5" Padding="8,1.5">
-                        <TextBlock Name="OvBadge" Text="★ ACTUAL · #001" Foreground="#FFC0AE" FontSize="10.5" FontWeight="Bold"/>
+                        <TextBlock Name="OvBadge" Text="★ ACTUAL · #001" Foreground="#FFC0AE" FontSize="10.5" FontWeight="Bold" TextWrapping="NoWrap"/>
                     </Border>
                     <TextBlock Name="OvWatch" Grid.Column="1" Text="● EN VIVO" Foreground="#4ADE80" FontSize="10.5" FontWeight="SemiBold"
-                               VerticalAlignment="Center" Margin="8,0,8,0"/>
+                               VerticalAlignment="Center" Margin="8,0,8,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
                     <TextBlock Text="[F2]" Grid.Column="2" Foreground="#9A88B8" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </Grid>
-                <TextBlock Name="OvMission" Text="..." Foreground="#FFFFFF" FontSize="17" FontWeight="Bold" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Name="OvSub" Text="" Foreground="#C3B4DB" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Name="OvNext" Text="" Foreground="#FFB88A" FontSize="11.5" FontWeight="SemiBold" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Name="OvMission" Text="..." Foreground="#FFFFFF" FontSize="17" FontWeight="Bold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Name="OvSub" Text="" Foreground="#C3B4DB" FontSize="11.5" Margin="0,2,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Name="OvNext" Text="" Foreground="#FFB88A" FontSize="11.5" FontWeight="SemiBold" Margin="0,5,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </Grid>
     </Border>
@@ -1977,17 +1991,31 @@ $OverlayToastTimer.Add_Tick({
 
 function Position-OverlayHud {
     $OverlayWindow.UpdateLayout()
-    $w = if ($OverlayWindow.ActualWidth -gt 0) { $OverlayWindow.ActualWidth } else { 335 }
+    $w = if ($OverlayWindow.ActualWidth -gt 0) { $OverlayWindow.ActualWidth } else { 376 }
     $h = if ($OverlayWindow.ActualHeight -gt 0) { $OverlayWindow.ActualHeight } else { 114 }
     $sw = [System.Windows.SystemParameters]::PrimaryScreenWidth
     $sh = [System.Windows.SystemParameters]::PrimaryScreenHeight
     $pad = 22
+    $targetL = $sw - $w - $pad
+    $targetT = $pad
     switch ($script:Config.OverlayCorner) {
-        'TopLeft'     { $OverlayWindow.Left = $pad;             $OverlayWindow.Top = $pad }
-        'BottomRight' { $OverlayWindow.Left = $sw - $w - $pad;  $OverlayWindow.Top = $sh - $h - ($pad + 36) }
-        'BottomLeft'  { $OverlayWindow.Left = $pad;             $OverlayWindow.Top = $sh - $h - ($pad + 36) }
-        default       { $OverlayWindow.Left = $sw - $w - $pad;  $OverlayWindow.Top = $pad }
+        'TopLeft'     { $targetL = $pad;            $targetT = $pad }
+        'BottomRight' { $targetL = $sw - $w - $pad; $targetT = $sh - $h - ($pad + 36) }
+        'BottomLeft'  { $targetL = $pad;            $targetT = $sh - $h - ($pad + 36) }
+        default       { $targetL = $sw - $w - $pad; $targetT = $pad }
     }
+    # Evitar solapamiento con el Smartphone si el usuario lo movió encima de la esquina del HUD
+    if ($PhoneWindow -and $PhoneWindow.IsVisible) {
+        $pL = $PhoneWindow.Left; $pT = $PhoneWindow.Top
+        $pR = $pL + $PhoneWindow.Width; $pB = $pT + $PhoneWindow.Height
+        $overlaps = ($targetL -lt $pR -and ($targetL + $w) -gt $pL -and $targetT -lt $pB -and ($targetT + $h) -gt $pT)
+        if ($overlaps) {
+            if ($targetL -gt ($sw / 2)) { $targetL = $pad } else { $targetL = $sw - $w - $pad }
+        }
+    }
+    $OverlayWindow.Left = $targetL
+    $OverlayWindow.Top  = $targetT
+    $OverlayWindow.InvalidateVisual()
 }
 
 function Update-OverlayHudContent {
@@ -2345,6 +2373,7 @@ $PhoneWindow.Add_MouseLeftButtonDown({
             $script:Config.PhoneLeft = [math]::Round($PhoneWindow.Left, 1)
             $script:Config.PhoneTop  = [math]::Round($PhoneWindow.Top, 1)
             Save-AppConfig $script:Config
+            if ($OverlayWindow.IsVisible) { Position-OverlayHud }
         } catch { }
     }
 })
