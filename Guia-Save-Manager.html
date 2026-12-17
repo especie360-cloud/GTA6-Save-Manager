@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GTA VI · Gestor de Partidas — Guía Oficial (v1.0.0)</title>
+<link rel="icon" href="assets/vice-icon.ico" type="image/x-icon">
+<style>
+  :root {
+    --bg-deep: #0c0716;
+    --bg-main: #120b20;
+    --bg-card: #19102b;
+    --bg-card-2: #201536;
+    --bg-pill: #261942;
+    --border: rgba(154, 114, 218, 0.24);
+    --border-bright: rgba(255, 110, 160, 0.48);
+    --text: #f5effd;
+    --text-dim: #baa9d4;
+    --text-muted: #8a78a8;
+    --sunset-1: #ff9353;
+    --sunset-2: #ff2e88;
+    --sunset-grad: linear-gradient(95deg, #ff9353 0%, #ff2e88 100%);
+    --mint: #3be39b;
+    --mint-bg: rgba(59, 227, 155, 0.13);
+    --cyan: #57d7ff;
+    --cyan-bg: rgba(87, 215, 255, 0.13);
+    --gold: #f5c451;
+    --gold-bg: rgba(245, 196, 81, 0.14);
+    --danger: #ff6b86;
+    --danger-bg: rgba(255, 78, 115, 0.14);
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow: 0 14px 36px rgba(5, 2, 14, 0.55);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background:
+      radial-gradient(900px 520px at 88% -8%, rgba(255, 46, 136, 0.16), transparent 60%),
+      radial-gradient(800px 480px at 10% 10%, rgba(255, 147, 83, 0.11), transparent 58%),
+      var(--bg-deep);
+    color: var(--text);
+    line-height: 1.62;
+    min-height: 100vh;
+  }
+
+  /* Language visibility */
+  html[lang="es"] [data-lang="en"] { display: none !important; }
+  html[lang="en"] [data-lang="es"] { display: none !important; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(14px);
+    background: rgba(15, 9, 28, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--sunset-grad);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 18px rgba(255, 46, 136, 0.42);
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .brand-icon img { width: 100%; height: 100%; object-fit: cover; }
+  .brand-title { font-weight: 800; font-size: 15px; letter-spacing: 0.4px; line-height: 1.15; }
+  .brand-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 0.6px; text-transform: uppercase; }
+
+  .top-controls { display: flex; align-items: center; gap: 12px; }
+  .ver-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 147, 83, 0.14);
+    border: 1px solid rgba(255, 147, 83, 0.35);
+    color: #ffb88c;
+  }
+  .lang-switch {
+    display: inline-flex;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .lang-btn {
+    border: 0;
+    background: transparent;
+    color: var(--text-dim);
+    font-weight: 700;
+    font-size: 12px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .lang-btn.active {
+    background: var(--sunset-grad);
+    color: #fff;
+    box-shadow: 0 2px 12px rgba(255, 46, 136, 0.4);
+  }
+  .lang-btn:hover:not(.active) { color: #fff; }
+
+  /* Layout */
+  .layout {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 26px 24px 72px;
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: sticky;
+    top: 78px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    box-shadow: var(--shadow);
+  }
+  .sidebar-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 4px 12px 10px;
+  }
+  .nav-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    font-weight: 600;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    transition: all 0.16s ease;
+  }
+  .nav-link:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .nav-link.active {
+    color: #fff;
+    background: linear-gradient(90deg, rgba(255, 147, 83, 0.18), rgba(255, 46, 136, 0.18));
+    border-color: rgba(255, 77, 138, 0.45);
+  }
+  .nav-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffb88c;
+    flex-shrink: 0;
+  }
+  .sidebar-compat {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: rgba(12, 7, 22, 0.6);
+    border: 1px solid rgba(154, 114, 218, 0.18);
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .sidebar-compat strong { display: block; color: var(--text); margin-bottom: 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .compat-chip {
+    display: inline-block;
+    margin: 3px 4px 0 0;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--mint-bg);
+    color: var(--mint);
+    border: 1px solid rgba(59, 227, 155, 0.3);
+  }
+
+  /* Main Content */
+  .content { display: flex; flex-direction: column; gap: 30px; min-width: 0; }
+
+  /* Hero */
+  .hero {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--border-bright);
+    box-shadow: var(--shadow);
+    background:
+      linear-gradient(105deg, rgba(16, 9, 30, 0.94) 0%, rgba(25, 13, 44, 0.78) 52%, rgba(255, 46, 136, 0.25) 100%),
+      url("assets/vice-banner.jpg") center/cover no-repeat,
+      linear-gradient(135deg, #271346, #5e1953, #ff6c5c);
+    padding: 34px 34px 30px;
+  }
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    background: rgba(16, 9, 30, 0.76);
+    border: 1px solid rgba(255, 147, 83, 0.55);
+    color: #ffc39b;
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    font-size: clamp(26px, 3.2vw, 38px);
+    font-weight: 900;
+    letter-spacing: -0.4px;
+    line-height: 1.12;
+    margin-bottom: 12px;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  }
+  .hero h1 span {
+    background: var(--sunset-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero p {
+    max-width: 660px;
+    color: #e6dcf6;
+    font-size: 15px;
+    margin-bottom: 22px;
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: var(--sunset-grad);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13.5px;
+    text-decoration: none;
+    border: 0;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(255, 46, 136, 0.35);
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.07); }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: rgba(18, 11, 32, 0.76);
+    border: 1px solid rgba(202, 174, 245, 0.35);
+    color: var(--text);
+    font-weight: 600;
+    font-size: 13.5px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn-ghost:hover { border-color: var(--sunset-1); background: rgba(34, 21, 59, 0.9); }
+
+  /* Sections */
+  section.card-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow);
+    scroll-margin-top: 84px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .sec-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--sunset-grad);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 14px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .sec-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.2px; }
+  .sec-lead { color: var(--text-dim); font-size: 14.5px; margin-bottom: 20px; }
+
+  /* Grids & Cards */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .mini-card {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 15px 16px;
+    transition: border-color 0.16s ease;
+  }
+  .mini-card:hover { border-color: rgba(255, 147, 83, 0.42); }
+  .mini-card h3 {
+    font-size: 14.5px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mini-card p { font-size: 13.5px; color: var(--text-dim); }
+
+  code, .mono {
+    font-family: Consolas, "Cascadia Code", monospace;
+    font-size: 12.5px;
+    background: rgba(12, 7, 22, 0.72);
+    border: 1px solid rgba(154, 114, 218, 0.25);
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: #ffd0b0;
+  }
+  kbd {
+    display: inline-block;
+    font-family: Consolas, "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #2b1d47;
+    border: 1px solid #593f8c;
+    border-bottom-width: 3px;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  }
+
+  .tag {
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .tag-folder { background: var(--cyan-bg); color: var(--cyan); border: 1px solid rgba(87, 215, 255, 0.32); }
+  .tag-file { background: rgba(255, 147, 83, 0.16); color: #ffb88c; border: 1px solid rgba(255, 147, 83, 0.35); }
+  .tag-auto { background: var(--mint-bg); color: var(--mint); border: 1px solid rgba(59, 227, 155, 0.32); }
+  .tag-gold { background: var(--gold-bg); color: var(--gold); border: 1px solid rgba(245, 196, 81, 0.38); }
+
+  /* Callouts */
+  .callout {
+    margin-top: 16px;
+    padding: 15px 18px;
+    border-radius: 11px;
+    border-left: 4px solid var(--sunset-1);
+    background: rgba(255, 147, 83, 0.08);
+    font-size: 13.8px;
+    color: #f0e4ff;
+  }
+  .callout strong { color: #ffc59e; }
+  .callout.mint { border-left-color: var(--mint); background: rgba(59, 227, 155, 0.08); }
+  .callout.mint strong { color: var(--mint); }
+  .callout.gold { border-left-color: var(--gold); background: rgba(245, 196, 81, 0.09); }
+  .callout.gold strong { color: var(--gold); }
+  .callout.cyan { border-left-color: var(--cyan); background: rgba(87, 215, 255, 0.08); }
+  .callout.cyan strong { color: var(--cyan); }
+
+  /* Steps */
+  .steps { display: flex; flex-direction: column; gap: 12px; }
+  .step-item {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    gap: 14px;
+    align-items: start;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 14px 16px;
+  }
+  .step-num {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--sunset-grad);
+    color: #fff;
+    font-weight: 900;
+    font-size: 14px;
+    display: grid;
+    place-items: center;
+  }
+  .step-item h3 { font-size: 14.8px; margin-bottom: 4px; }
+  .step-item p { font-size: 13.6px; color: var(--text-dim); }
+
+  /* UI Zone Boxes */
+  .ui-zone {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .ui-zone:last-child { margin-bottom: 0; }
+  .ui-zone-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: #ff9ec4;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #2b1d45;
+    border: 1px solid #4d3575;
+    color: #fff;
+    white-space: nowrap;
+  }
+  .btn-chip.accent { background: var(--sunset-grad); border-color: transparent; }
+  .btn-chip.mint { background: var(--mint-bg); border-color: rgba(59, 227, 155, 0.4); color: var(--mint); }
+  .btn-chip.gold { background: var(--gold-bg); border-color: rgba(245, 196, 81, 0.45); color: var(--gold); }
+  .btn-chip.danger { background: var(--danger-bg); border-color: rgba(255, 107, 134, 0.4); color: var(--danger); }
+  .btn-chip.next { background: rgba(140, 120, 255, 0.18); border-color: rgba(154, 136, 255, 0.45); color: #c7beff; }
+
+  .ui-list { display: flex; flex-direction: column; gap: 10px; }
+  .ui-row {
+    display: grid;
+    grid-template-columns: 185px 1fr;
+    gap: 14px;
+    align-items: center;
+    padding-top: 8px;
+    border-top: 1px solid rgba(154, 114, 218, 0.12);
+    font-size: 13.5px;
+    color: var(--text-dim);
+  }
+  .ui-row:first-child { border-top: 0; padding-top: 0; }
+
+  /* Interactive Campaign Simulator */
+  .sim-box {
+    margin-top: 20px;
+    background: linear-gradient(180deg, #160e28 0%, #110a1f 100%);
+    border: 1px solid rgba(255, 77, 138, 0.42);
+    border-radius: 14px;
+    padding: 20px;
+  }
+  .sim-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .sim-head h3 { font-size: 15.5px; font-weight: 800; color: #fff; }
+  .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sim-slots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sim-slot {
+    background: #1f1435;
+    border: 1.5px solid rgba(154, 114, 218, 0.25);
+    border-radius: 10px;
+    padding: 10px 11px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    position: relative;
+    user-select: none;
+  }
+  .sim-slot:hover { border-color: #ff9353; transform: translateY(-1px); }
+  .sim-slot.active {
+    background: linear-gradient(135deg, rgba(255, 147, 83, 0.22), rgba(255, 46, 136, 0.26));
+    border-color: #ff4791;
+    box-shadow: 0 0 18px rgba(255, 46, 136, 0.25);
+  }
+  .sim-slot.next {
+    border-color: #8b7dff;
+    background: rgba(114, 96, 232, 0.16);
+  }
+  .sim-slot.pinned {
+    border-color: var(--gold);
+    background: rgba(245, 196, 81, 0.12);
+  }
+  .sim-slot.active.pinned {
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(245, 196, 81, 0.32);
+  }
+  .sim-slot-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .sim-slot-name { font-size: 12.8px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sim-slot-meta { font-size: 11px; color: var(--text-muted); margin-top: 3px; display: flex; justify-content: space-between; align-items: center; }
+  .sim-pin-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 11px;
+    cursor: pointer;
+    color: var(--text-dim);
+  }
+  .sim-pin-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .sim-log {
+    background: rgba(10, 6, 20, 0.8);
+    border: 1px solid rgba(154, 114, 218, 0.22);
+    border-radius: 9px;
+    padding: 11px 14px;
+    font-size: 13px;
+    color: #e6dcf8;
+  }
+  .sim-log strong { color: #ffb88c; }
+
+  /* Overlay Flow & Controls Table */
+  .flow-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+  .flow-step {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    position: relative;
+  }
+  .flow-num {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--sunset-grad);
+    color: #fff;
+    margin-bottom: 8px;
+  }
+  .flow-step h4 { font-size: 14.5px; margin-bottom: 5px; }
+  .flow-step p { font-size: 13.2px; color: var(--text-dim); }
+
+  table.ctrl-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    background: var(--bg-card-2);
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    font-size: 13.5px;
+  }
+  table.ctrl-table th {
+    text-align: left;
+    padding: 11px 14px;
+    background: rgba(255, 46, 136, 0.12);
+    color: #ffd3e6;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+  }
+  table.ctrl-table td {
+    padding: 11px 14px;
+    border-top: 1px solid rgba(154, 114, 218, 0.14);
+    color: var(--text-dim);
+  }
+  table.ctrl-table td:first-child { color: #fff; font-weight: 600; }
+
+  /* FAQ Accordion */
+  .faq-list { display: flex; flex-direction: column; gap: 10px; }
+  details.faq {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 14px 16px;
+  }
+  details.faq[open] { border-color: rgba(255, 147, 83, 0.45); }
+  details.faq summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14.5px;
+    color: #fff;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  details.faq summary::after {
+    content: "+";
+    font-size: 18px;
+    color: var(--sunset-1);
+    font-weight: 800;
+  }
+  details.faq[open] summary::after { content: "−"; color: var(--sunset-2); }
+  details.faq p {
+    margin-top: 10px;
+    font-size: 13.6px;
+    color: var(--text-dim);
+    border-top: 1px solid rgba(154, 114, 218, 0.14);
+    padding-top: 10px;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    margin-top: 14px;
+  }
+
+  /* Screenshot Showcases & Lightbox */
+  .shot-figure {
+    margin: 0 0 22px;
+    background: linear-gradient(180deg, #160e28 0%, #0f091c 100%);
+    border: 1px solid rgba(255, 110, 160, 0.34);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 12px 32px rgba(4, 2, 12, 0.65);
+  }
+  .shot-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    cursor: zoom-in;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .shot-figure img:hover {
+    transform: scale(1.006);
+    box-shadow: 0 0 24px rgba(255, 46, 136, 0.25);
+  }
+  .shot-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 0 4px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+  .zoom-hint {
+    font-size: 11.5px;
+    color: #ffb88c;
+    font-weight: 600;
+  }
+
+  .overlay-showcase {
+    margin: 18px 0 20px;
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+    background:
+      radial-gradient(500px 280px at 18% 50%, rgba(255, 46, 136, 0.16), transparent 65%),
+      linear-gradient(180deg, #160e28 0%, #0f091c 100%);
+    border: 1px solid rgba(255, 110, 160, 0.36);
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 12px 32px rgba(4, 2, 12, 0.65);
+  }
+  .phone-stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .phone-stage img {
+    width: 100%;
+    max-width: 248px;
+    height: auto;
+    cursor: zoom-in;
+    filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.65));
+    transition: transform 0.18s ease;
+  }
+  .phone-stage img:hover { transform: scale(1.02); }
+  .overlay-details { display: flex; flex-direction: column; gap: 14px; }
+  .hud-preview-box {
+    background: rgba(12, 7, 22, 0.72);
+    border: 1px solid rgba(154, 114, 218, 0.25);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .hud-preview-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: #ff9ec4;
+    margin-bottom: 10px;
+  }
+  .hud-preview-box img {
+    display: block;
+    width: 100%;
+    max-width: 340px;
+    height: auto;
+    cursor: zoom-in;
+    border-radius: 9px;
+  }
+  .overlay-bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+  }
+  .overlay-bullets li {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+  }
+  .overlay-bullets li strong { color: #fff; }
+
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: rgba(7, 4, 14, 0.9);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img {
+    max-width: 94vw;
+    max-height: 90vh;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+  }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; padding: 18px 16px 54px; }
+    .sidebar { position: static; }
+    .nav-list { flex-direction: row; flex-wrap: wrap; }
+    .sim-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .flow-3, .grid-3 { grid-template-columns: 1fr; }
+    .overlay-showcase { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 680px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .ui-row { grid-template-columns: 1fr; gap: 6px; }
+    section.card-section { padding: 20px 18px; }
+    .hero { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#inicio">
+      <div class="brand-icon">
+        <img src="assets/vice-icon.ico" alt="GTA VI Save Manager" onerror="this.style.display='none'">
+      </div>
+      <div>
+        <div class="brand-title">
+          <span data-lang="es">GTA VI · GESTOR DE PARTIDAS</span>
+          <span data-lang="en">GTA VI · SAVE MANAGER</span>
+        </div>
+        <div class="brand-sub">
+          <span data-lang="es">Guía oficial interactiva · VODKA &amp; LARP</span>
+          <span data-lang="en">Official interactive guide · VODKA &amp; LARP</span>
+        </div>
+      </div>
+    </a>
+    <div class="top-controls">
+      <span class="ver-pill">v1.0.0</span>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" id="btnEs" onclick="setLang('es')">ES</button>
+        <button class="lang-btn" id="btnEn" onclick="setLang('en')">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-label">
+      <span data-lang="es">Contenido</span>
+      <span data-lang="en">Contents</span>
+    </div>
+    <ul class="nav-list">
+      <li><a class="nav-link active" href="#carpetas"><span class="nav-num">1</span><span data-lang="es">Carpetas y archivos</span><span data-lang="en">Folders &amp; files</span></a></li>
+      <li><a class="nav-link" href="#instalacion"><span class="nav-num">2</span><span data-lang="es">Instalación y arranque</span><span data-lang="en">Setup &amp; launch</span></a></li>
+      <li><a class="nav-link" href="#interfaz"><span class="nav-num">3</span><span data-lang="es">Qué hace cada botón</span><span data-lang="en">Interface &amp; buttons</span></a></li>
+      <li><a class="nav-link" href="#funcionamiento"><span class="nav-num">4</span><span data-lang="es">Cómo funcionan los saves</span><span data-lang="en">How saves work</span></a></li>
+      <li><a class="nav-link" href="#overlay"><span class="nav-num">5</span><span data-lang="es">Overlay F2 y Control Xbox</span><span data-lang="en">F2 Overlay &amp; Xbox Pad</span></a></li>
+      <li><a class="nav-link" href="#faq"><span class="nav-num">6</span><span data-lang="es">Preguntas frecuentes</span><span data-lang="en">Quick FAQ</span></a></li>
+    </ul>
+    <div class="sidebar-compat">
+      <strong>
+        <span data-lang="es">Ports compatibles</span>
+        <span data-lang="en">Supported ports</span>
+      </strong>
+      <span class="compat-chip">VODKA v0.7.7</span>
+      <span class="compat-chip">LARP v0.6.3</span>
+    </div>
+  </aside>
+
+  <main class="content">
+    <!-- HERO -->
+    <div class="hero" id="inicio">
+      <div class="hero-tag">
+        <span>🌴</span>
+        <span data-lang="es">HISTORIAL DE MISIONES · 100% OFFLINE</span>
+        <span data-lang="en">MISSION TIMELINE · 100% OFFLINE</span>
+      </div>
+      <h1>
+        <span data-lang="es">Repite cualquier misión y comparte tu campaña entre <span>VODKA y LARP</span></span>
+        <span data-lang="en">Replay any mission and share your campaign across <span>VODKA &amp; LARP</span></span>
+      </h1>
+      <p>
+        <span data-lang="es">El Gestor de Partidas vigila tus autoguardados en tiempo real, archiva automáticamente una copia limpia por cada misión con verificación SHA-256 y te permite volver a cualquier capítulo desde Windows o desde el overlay estilo smartphone dentro del juego.</span>
+        <span data-lang="en">Save Manager watches your autosaves in real time, archives one clean copy per mission with SHA-256 verification, and lets you jump back to any chapter from Windows or from the in-game smartphone overlay.</span>
+      </p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#instalacion">
+          <span data-lang="es">▶ Empezar instalación</span>
+          <span data-lang="en">▶ Quick setup</span>
+        </a>
+        <a class="btn-ghost" href="#funcionamiento">
+          <span data-lang="es">★ Entender la línea de saves</span>
+          <span data-lang="en">★ How the save timeline works</span>
+        </a>
+        <a class="btn-ghost" href="#overlay">
+          <span data-lang="es">📱 Controles del Overlay F2</span>
+          <span data-lang="en">📱 F2 Overlay controls</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 1. CARPETAS Y ARCHIVOS -->
+    <section class="card-section" id="carpetas">
+      <div class="sec-head">
+        <div class="sec-badge">1</div>
+        <h2>
+          <span data-lang="es">Carpetas y archivos: qué es cada cosa</span>
+          <span data-lang="en">Folders &amp; files: what each one does</span>
+        </h2>
+      </div>
+      <p class="sec-lead">
+        <span data-lang="es">La herramienta es totalmente portable: no instala nada en el sistema y guarda todo ordenado dentro de su propia carpeta.</span>
+        <span data-lang="en">The tool is fully portable: it installs nothing into Windows and keeps everything neatly inside its own folder.</span>
+      </p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h3><code>Abrir-Save-Manager.cmd</code> <span class="tag tag-file" data-lang="es">Ejecutable</span><span class="tag tag-file" data-lang="en">Launcher</span></h3>
+          <p data-lang="es">Es el archivo con el que abres la herramienta todos los días. Lanza el Gestor con permisos seguros y sin dejar ventanas negras molestas.</p>
+          <p data-lang="en">Your daily launcher. Opens the Save Manager cleanly without leaving an annoying console window behind.</p>
+        </div>
+
+        <div class="mini-card">
+          <h3><code>Crear-Acceso-Directo.cmd</code> <span class="tag tag-file" data-lang="es">Opcional</span><span class="tag tag-file" data-lang="en">Optional</span></h3>
+          <p data-lang="es">Con un doble clic te crea un acceso directo en el Escritorio de Windows usando el ícono Vice City (<code>vice-icon.ico</code>).</p>
+          <p data-lang="en">Double-click it to create a Windows Desktop shortcut complete with the Vice City palm icon (<code>vice-icon.ico</code>).</p>
+        </div>
+
+        <div class="mini-card">
+          <h3><code>SaveManager.ps1</code> <span class="tag tag-file" data-lang="es">Aplicación</span><span class="tag tag-file" data-lang="en">Core App</span></h3>
+          <p data-lang="es">Contiene toda la interfaz, el monitor en vivo de partidas, la verificación SHA-256, el HUD y el overlay estilo smartphone. No necesitas editarlo.</p>
+          <p data-lang="en">Contains the full UI, live save watcher, SHA-256 verification, HUD, and smartphone overlay. No editing needed.</p>
+        </div>
+
+        <div class="mini-card">
+          <h3><code>Guia-Save-Manager.html</code> <span class="tag tag-file" data-lang="es">Manual</span><span class="tag tag-file" data-lang="en">Guide</span></h3>
+          <p data-lang="es">Esta guía bilingüe interactiva. Puedes abrirla cuando quieras con doble clic o desde el botón <strong>?</strong> dentro del Gestor.</p>
+          <p data-lang="en">This interactive bilingual guide. Open it anytime via double-click or the <strong>?</strong> button inside Save Manager.</p>
+        </div>
+
+        <div class="mini-card">
+          <h3><code>assets\</code> <span class="tag tag-folder" data-lang="es">Carpeta</span><span class="tag tag-folder" data-lang="en">Folder</span></h3>
+          <p data-lang="es">Recursos visuales de la app: el banner Vice City Sunset (<code>vice-banner.jpg</code>) y el ícono multi-resolución (<code>vice-icon.ico</code>).</p>
+          <p data-lang="en">Visual assets for the app: the Vice City Sunset banner (<code>vice-banner.jpg</code>) and multi-size taskbar icon (<code>vice-icon.ico</code>).</p>
+        </div>
+
+        <div class="mini-card">
+          <h3><code>saves-db\</code> <span class="tag tag-auto" data-lang="es">Se crea sola</span><span class="tag tag-auto" data-lang="en">Auto-created</span></h3>
+          <p data-lang="es">Tu biblioteca personal de misiones (<code>001 - ... - Prólogo</code>, <code>002 - ...</code>). Cada carpeta incluye el save completo y su archivo <code>meta.json</code> (nombre, nota y si está protegida <code>📌</code>).</p>
+          <p data-lang="en">Your personal mission library (<code>001 - ... - Prologue</code>, <code>002 - ...</code>). Each folder holds the full save plus <code>meta.json</code> (title, note, and <code>📌</code> lock state).</p>
+        </div>
+
+        <div class="mini-card">
+          <h3><code>seguridad\</code> <span class="tag tag-auto" data-lang="es">Respaldos</span><span class="tag tag-auto" data-lang="en">Backups</span></h3>
+          <p data-lang="es">Tu red de seguridad automática. Antes de sustituir una misión continua, borrar una partida o empezar de cero, el Gestor guarda una copia intacta aquí (por ejemplo en <code>seguridad\reemplazados</code>).</p>
+          <p data-lang="en">Your automatic safety net. Before overwriting a mission slot, deleting a save, or starting fresh, Save Manager moves an intact backup copy here (e.g. <code>seguridad\reemplazados</code>).</p>
+        </div>
+
+        <div class="mini-card">
+          <h3><code>config.json</code> <span class="tag tag-auto" data-lang="es">Ajustes</span><span class="tag tag-auto" data-lang="en">Settings</span></h3>
+          <p data-lang="es">Guarda tus preferencias: idioma (<code>es</code>/<code>en</code>), port seleccionado, cuál es tu Partida Principal actual, rutas de ports extra y la posición donde dejaste el celular F2.</p>
+          <p data-lang="en">Stores your preferences: language (<code>es</code>/<code>en</code>), active port, current Main Save cursor, custom port paths, and where you placed the F2 smartphone.</p>
+        </div>
+      </div>
+
+      <div class="callout cyan">
+        <span data-lang="es"><strong>Tip para compartir con amigos:</strong> si quieres pasarle esta herramienta a alguien, comparte únicamente <code>Abrir-Save-Manager.cmd</code>, <code>Crear-Acceso-Directo.cmd</code>, <code>SaveManager.ps1</code>, <code>Guia-Save-Manager.html</code> y la carpeta <code>assets\</code>. Las carpetas <code>saves-db\</code>, <code>seguridad\</code> y <code>config.json</code> son personales y se crean solas en cada PC.</span>
+        <span data-lang="en"><strong>Tip for sharing:</strong> if you share this tool with friends, include only <code>Abrir-Save-Manager.cmd</code>, <code>Crear-Acceso-Directo.cmd</code>, <code>SaveManager.ps1</code>, <code>Guia-Save-Manager.html</code>, and the <code>assets\</code> folder. <code>saves-db\</code>, <code>seguridad\</code>, and <code>config.json</code> are personal and auto-generated on each PC.</span>
+      </div>
+    </section>
+
+    <!-- 2. INSTALACION -->
+    <section class="card-section" id="instalacion">
+      <div class="sec-head">
+        <div class="sec-badge">2</div>
+        <h2>
+          <span data-lang="es">Instalación y primer arranque</span>
+          <span data-lang="en">Setup &amp; first launch</span>
+        </h2>
+      </div>
+      <p class="sec-lead">
+        <span data-lang="es">No necesitas instalar dependencias, Python ni compiladores: funciona directo en Windows 10 y Windows 11.</span>
+        <span data-lang="en">No dependencies, Python, or runtimes required: works out of the box on Windows 10 and Windows 11.</span>
+      </p>
+
+      <div class="steps">
+        <div class="step-item">
+          <div class="step-num">1</div>
+          <div>
+            <h3 data-lang="es">Coloca la carpeta del Gestor en tu disco</h3>
+            <h3 data-lang="en">Place the Save Manager folder on your drive</h3>
+            <p data-lang="es">Descomprime <code>GTA6-Save-Manager</code> preferiblemente <strong>al lado de tus carpetas de VODKA y/o LARP</strong> (en el mismo disco o carpeta padre). Así el Gestor los detectará automáticamente desde el primer segundo.</p>
+            <p data-lang="en">Extract <code>GTA6-Save-Manager</code> ideally <strong>next to your VODKA and/or LARP folders</strong> (same drive or parent folder). Save Manager will automatically detect them on startup.</p>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-num">2</div>
+          <div>
+            <h3 data-lang="es">Abre <code>Abrir-Save-Manager.cmd</code></h3>
+            <h3 data-lang="en">Run <code>Abrir-Save-Manager.cmd</code></h3>
+            <p data-lang="es">Haz doble clic en <code>Abrir-Save-Manager.cmd</code>. El idioma se ajustará solo al de tu Windows (puedes cambiar entre <code>ES</code> y <code>EN</code> cuando quieras) y verás el estado <strong>● Vigilando</strong> en verde.</p>
+            <p data-lang="en">Double-click <code>Abrir-Save-Manager.cmd</code>. Language matches your Windows locale automatically (switchable anytime between <code>ES</code> and <code>EN</code>) and you will see the green <strong>● Watching</strong> status.</p>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-num">3</div>
+          <div>
+            <h3 data-lang="es">Si tu port está en otra ruta, agrégalo con <code>+</code></h3>
+            <h3 data-lang="en">If your port is elsewhere, add it with <code>+</code></h3>
+            <p data-lang="es">Pulsa el botón <strong>+</strong> junto al selector de port arriba y elige la carpeta principal de tu instalación (donde está <code>vodka.exe</code> o <code>bin\larp.exe</code>). Quedará guardado para siempre.</p>
+            <p data-lang="en">Click the <strong>+</strong> button next to the top port selector and pick your port's root folder (where <code>vodka.exe</code> or <code>bin\larp.exe</code> lives). It stays saved permanently.</p>
+          </div>
+        </div>
+
+        <div class="step-item">
+          <div class="step-num">4</div>
+          <div>
+            <h3 data-lang="es">(Opcional) Crea tu acceso directo en el Escritorio</h3>
+            <h3 data-lang="en">(Optional) Create a Desktop shortcut</h3>
+            <p data-lang="es">Ejecuta una vez <code>Crear-Acceso-Directo.cmd</code> si quieres lanzar el Gestor desde tu Escritorio con el ícono de palmera Vice City.</p>
+            <p data-lang="en">Run <code>Crear-Acceso-Directo.cmd</code> once if you want a Vice City palm shortcut right on your Desktop.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout mint">
+        <span data-lang="es"><strong>Recomendación importante:</strong> para disfrutar de tu lista completa desde el inicio del juego (<code>#001 Prólogo</code>, <code>#002</code>, <code>#003</code>...), <strong>se recomienda iniciar una partida desde cero</strong> usando el botón <strong>Partida nueva</strong>. Si ya llevas avance, también funciona perfectamente: abajo en la sección 4 te explicamos qué pasa en ambos casos.</span>
+        <span data-lang="en"><strong>Key recommendation:</strong> to build a complete mission library from the very start (<code>#001 Prologue</code>, <code>#002</code>, <code>#003</code>...), <strong>starting a fresh campaign is recommended</strong> via the <strong>New game</strong> button. Already partway through? That works cleanly too—Section 4 explains both scenarios in detail.</span>
+      </div>
+    </section>
+
+    <!-- 3. CARACTERISTICAS DE LA INTERFAZ -->
+    <section class="card-section" id="interfaz">
+      <div class="sec-head">
+        <div class="sec-badge">3</div>
+        <h2>
+          <span data-lang="es">Características de la interfaz: qué hace cada botón</span>
+          <span data-lang="en">Interface tour: what every button does</span>
+        </h2>
+      </div>
+      <p class="sec-lead">
+        <span data-lang="es">Todo está organizado en 4 bloques claros sin menús ocultos ni barras de scroll incómodas.</span>
+        <span data-lang="en">Everything is laid out in 4 clear zones with no hidden menus and zero awkward scrollbars.</span>
+      </p>
+
+      <figure class="shot-figure">
+        <img src="assets/preview-ui.png" alt="GTA VI Save Manager UI" onclick="openLightbox(this.src)">
+        <figcaption class="shot-caption">
+          <span data-lang="es">Vista real del Gestor de Partidas (v1.0.0) mostrando la partida actual <strong>#004</strong>, la misión protegida <strong>#005 📌</strong> y el siguiente destino <strong>#006 ⏭</strong>.</span>
+          <span data-lang="en">Actual Save Manager (v1.0.0) window showing active save <strong>#004</strong>, locked favorite <strong>#005 📌</strong>, and next progressive slot <strong>#006 ⏭</strong>.</span>
+          <span class="zoom-hint">
+            <span data-lang="es">🔍 Clic para ampliar</span>
+            <span data-lang="en">🔍 Click to zoom</span>
+          </span>
+        </figcaption>
+      </figure>
+
+      <div class="ui-zone">
+        <div class="ui-zone-title" data-lang="es">A · Barra superior</div>
+        <div class="ui-zone-title" data-lang="en">A · Top bar</div>
+        <div class="ui-list">
+          <div class="ui-row">
+            <div><span class="btn-chip">VODKA v0.7.7 ▾</span></div>
+            <div data-lang="es">Elige con qué port vas a jugar o sincronizar tu Partida Principal (<strong>VODKA v0.7.7</strong> o <strong>LARP More Better v0.6.3</strong>). Ambas usan el mismo historial unificado.</div>
+            <div data-lang="en">Select which port you want to play or sync your Main Save into (<strong>VODKA v0.7.7</strong> or <strong>LARP More Better v0.6.3</strong>). Both share one unified timeline.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">+</span></div>
+            <div data-lang="es">Añade manualmente otra carpeta de VODKA o LARP que esté en otro disco o subcarpeta.</div>
+            <div data-lang="en">Manually add another VODKA or LARP installation folder located on a different drive or path.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip mint">● Vigilando</span></div>
+            <div data-lang="es">Indica que el Gestor está detectando automáticamente cada vez que el juego guarda una misión nueva. Siempre se mantiene activo para que no pierdas ningún progreso.</div>
+            <div data-lang="en">Shows that Save Manager is actively detecting new game saves automatically. Always stays on so you never miss progress.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip accent">ES</span> <span class="btn-chip">EN</span> <span class="btn-chip">?</span></div>
+            <div data-lang="es">Cambia toda la app (ventana principal, avisos, HUD y celular) entre español e inglés al instante. El botón <strong>?</strong> abre esta guía en tu idioma activo.</div>
+            <div data-lang="en">Instantly switches the entire app (main window, prompts, HUD, and phone) between Spanish and English. The <strong>?</strong> button opens this guide in your active language.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-zone">
+        <div class="ui-zone-title" data-lang="es">B · Bloque de Partida Actual (Hero Card)</div>
+        <div class="ui-zone-title" data-lang="en">B · Current Save Hero Card</div>
+        <div class="ui-list">
+          <div class="ui-row">
+            <div><span class="btn-chip accent">▶ Cargar y jugar</span></div>
+            <div data-lang="es">Sincroniza tu <strong>Partida Principal</strong> con el port elegido (verificando SHA-256) y lanza el juego directamente. Si el juego ya está abierto, cambia a <em>Jugando...</em></div>
+            <div data-lang="en">Syncs your <strong>Main Save</strong> into the selected port (SHA-256 verified) and launches the game directly. While running, it shows <em>Playing...</em></div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">Guardar copia</span></div>
+            <div data-lang="es">Crea un punto de guardado manual extra al final de tu lista con el estado actual del juego (útil antes de probar un mod o decisión difícil).</div>
+            <div data-lang="en">Creates an extra manual snapshot at the end of your list with the current game state (handy before trying mods or branching choices).</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">Partida nueva</span></div>
+            <div data-lang="es">Respalda primero tu save actual en <code>seguridad\</code> y limpia la carpeta del port para que al abrir el juego empieces la campaña desde cero (Prólogo).</div>
+            <div data-lang="en">Backs up your active save into <code>seguridad\</code> first, then clears the port save folder so the game starts a clean new campaign from the Prologue.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">HUD (F2) · Sup. Der. ▾</span></div>
+            <div data-lang="es">Elige en qué esquina de la pantalla aparecerá la pequeña tarjeta HUD cuando pulses <strong>F2</strong> o <strong>LB + Pad ↓</strong> dentro del juego.</div>
+            <div data-lang="en">Chooses which screen corner the compact HUD card appears in when you toggle <strong>F2</strong> or <strong>LB + D-Pad ↓</strong> in-game.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">Actualizar</span></div>
+            <div data-lang="es">Reescanea manualmente los archivos del port y actualiza la tarjeta y la tabla al instante.</div>
+            <div data-lang="en">Manually rescans the port save folder and refreshes the card and table immediately.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-zone">
+        <div class="ui-zone-title" data-lang="es">C · Tabla «Mis misiones» (Paginada, 8 por bloque)</div>
+        <div class="ui-zone-title" data-lang="en">C · «My Missions» Table (Paginated, 8 per page)</div>
+        <div class="ui-list">
+          <div class="ui-row">
+            <div><span class="btn-chip accent">★ Actual</span></div>
+            <div data-lang="es">Es tu <strong>Partida Principal</strong>: la misión que se cargará al pulsar <em>Cargar y jugar</em> y desde donde continuará la historia.</div>
+            <div data-lang="en">Your active <strong>Main Save</strong>: the mission loaded when clicking <em>Load &amp; play</em> and where your campaign continues from.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip next">⏭ Siguiente</span></div>
+            <div data-lang="es">Marca exactamente qué número de slot se actualizará cuando pases a la siguiente misión (si estás rejugando una misión anterior).</div>
+            <div data-lang="en">Highlights the exact slot number that will be updated next when you progress to the next mission (when replaying an earlier chapter).</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip gold">📌 Protegida</span></div>
+            <div data-lang="es">Misión favorita con candado: resaltada en dorado, <strong>no se puede borrar</strong> y el avance progresivo <strong>la salta automáticamente</strong> para nunca sobrescribirla.</div>
+            <div data-lang="en">Locked favorite mission: highlighted in gold, <strong>cannot be deleted</strong>, and progressive saving <strong>automatically skips over it</strong> so it is never overwritten.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">🔍 Buscar</span> <span class="btn-chip">◀ Anterior / Siguiente ▶</span></div>
+            <div data-lang="es">Filtra por nombre de misión, port o nota personal, y navega entre bloques de hasta 8 partidas sin barras de desplazamiento.</div>
+            <div data-lang="en">Filter by mission name, port, or personal note, and flip cleanly across 8-save pages with no scrollbars.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ui-zone">
+        <div class="ui-zone-title" data-lang="es">D · Barra de acciones inferior</div>
+        <div class="ui-zone-title" data-lang="en">D · Bottom action bar</div>
+        <div class="ui-list">
+          <div class="ui-row">
+            <div><span class="btn-chip accent">★ Usar esta partida</span></div>
+            <div data-lang="es">Convierte la misión seleccionada en tu <strong>Partida Principal</strong> (también funciona haciendo <strong>doble clic</strong> sobre cualquier fila).</div>
+            <div data-lang="en">Sets the selected mission as your <strong>Main Save</strong> (also triggered by <strong>double-clicking</strong> any row).</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip gold">📌 Proteger / Quitar pin</span></div>
+            <div data-lang="es">Activa o quita el candado de protección de la misión seleccionada.</div>
+            <div data-lang="en">Toggles lock protection on or off for the selected mission.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">Renombrar / Nota</span></div>
+            <div data-lang="es">Edita el nombre visible de la misión o añádele una nota personal (ej. <em>«Antes del atraco»</em>, <em>«Con 100k dólares»</em>).</div>
+            <div data-lang="en">Edit the display title or attach a personal note (e.g. <em>"Before the heist"</em>, <em>"Full ammo"</em>).</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip">Ver carpeta</span> <span class="btn-chip">Carpeta saves</span></div>
+            <div data-lang="es">Abre en el Explorador de Windows la carpeta exacta de esa misión o la biblioteca completa <code>saves-db\</code>.</div>
+            <div data-lang="en">Opens that specific mission folder or the full <code>saves-db\</code> library in Windows Explorer.</div>
+          </div>
+          <div class="ui-row">
+            <div><span class="btn-chip danger">Quitar</span></div>
+            <div data-lang="es">Saca la misión de la lista (si no está protegida con <code>📌</code>) moviéndola primero a <code>seguridad\eliminados</code> por si te arrepientes.</div>
+            <div data-lang="en">Removes an unlocked mission from the list, moving it safely to <code>seguridad\eliminados</code> first in case you change your mind.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. FUNCIONAMIENTO DE LOS SAVES -->
+    <section class="card-section" id="funcionamiento">
+      <div class="sec-head">
+        <div class="sec-badge">4</div>
+        <h2>
+          <span data-lang="es">Cómo funcionan tus saves y la línea de campaña</span>
+          <span data-lang="en">How your saves &amp; campaign timeline work</span>
+        </h2>
+      </div>
+      <p class="sec-lead">
+        <span data-lang="es">El Gestor guarda automáticamente <strong>1 save limpio por cada misión</strong> (sin duplicarte 5 archivos de la misma misión). Esto es exactamente lo que ocurre en cada situación:</span>
+        <span data-lang="en">Save Manager automatically keeps <strong>1 clean save per mission</strong> (no duplicate clutter from the same mission). Here is exactly what happens in each scenario:</span>
+      </p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h3>🌱 <span data-lang="es">Escenario A · Empezar desde cero (Recomendado)</span><span data-lang="en">Scenario A · Starting from scratch (Recommended)</span></h3>
+          <p data-lang="es">Al pulsar <strong>Partida nueva</strong> e iniciar el juego, el Gestor captura <code>#001 Prólogo</code> en cuanto aparece el primer autoguardado. Cada vez que avances a una misión nueva irá creando <code>#002</code>, <code>#003</code>, <code>#004</code>... Si el juego autoguarda dos veces dentro de la <em>misma</em> misión, actualiza ese mismo número en vez de duplicarlo.</p>
+          <p data-lang="en">Click <strong>New game</strong> and start playing: Save Manager captures <code>#001 Prologue</code> on the first autosave. Each time you advance to a new mission it appends <code>#002</code>, <code>#003</code>, <code>#004</code>... Multiple autosaves within the <em>same</em> mission update that same slot instead of duplicating it.</p>
+        </div>
+
+        <div class="mini-card">
+          <h3>📥 <span data-lang="es">Escenario B · Ya tienes partida en VODKA o LARP</span><span data-lang="en">Scenario B · Loading an existing VODKA or LARP save</span></h3>
+          <p data-lang="es">Si ya llevas un 30% o 50% de la historia en cualquiera de los dos ports, no pasa nada: al abrir el Gestor <strong>detecta la misión donde te quedaste</strong> y la coloca en tu lista como punto de partida. A partir de ahí, cada misión nueva que completes se irá sumando automáticamente (<code>#002</code>, <code>#003</code>...) hacia adelante.</p>
+          <p data-lang="en">Already 30% or 50% through the story on either port? No problem: Save Manager <strong>detects the mission where you left off</strong> and registers it as your starting point. From there, every new mission you play is added sequentially (<code>#002</code>, <code>#003</code>...) going forward.</p>
+        </div>
+
+        <div class="mini-card">
+          <h3>🔁 <span data-lang="es">Escenario C · Elegir una misión anterior como Principal</span><span data-lang="en">Scenario C · Picking an earlier mission as Main Save</span></h3>
+          <p data-lang="es">Imagina que tienes <strong>8 misiones</strong> (<code>#001</code> a <code>#008</code>) y eliges <code>#004</code> como <strong>Partida Principal</strong>. <strong>Tus misiones #005 a #008 NO se borran.</strong> Al jugar y avanzar de misión, la nueva misión sustituirá progresivamente <code>#005</code>, luego <code>#006</code>, etc. Y cada copia sustituida queda respaldada intacta en <code>seguridad\reemplazados</code>.</p>
+          <p data-lang="en">Say you have <strong>8 missions</strong> (<code>#001</code> to <code>#008</code>) and pick <code>#004</code> as your <strong>Main Save</strong>. <strong>Missions #005 to #008 are NOT deleted.</strong> As you play forward, your new progress progressively replaces <code>#005</code>, then <code>#006</code>, and so on—while each replaced copy is backed up intact in <code>seguridad\reemplazados</code>.</p>
+        </div>
+
+        <div class="mini-card">
+          <h3>📌 <span data-lang="es">Escenario D · Misiones protegidas y VODKA ↔ LARP</span><span data-lang="en">Scenario D · Pinned missions &amp; VODKA ↔ LARP</span></h3>
+          <p data-lang="es">Si proteges una misión con <strong>📌 Proteger</strong> (por ejemplo <code>#005</code>), aunque vengas rejugando desde <code>#004</code>, el Gestor <strong>la salta automáticamente</strong> y escribe tu avance en <code>#006</code>. Además, el historial es <strong>único para ambos ports</strong>: avanzas una misión en LARP, cambias a VODKA y esa misión ya está lista para jugar ahí.</p>
+          <p data-lang="en">If you lock a mission with <strong>📌 Lock</strong> (e.g. <code>#005</code>), replaying from <code>#004</code> will <strong>automatically skip #005</strong> and write your new mission to <code>#006</code>. Plus, the timeline is <strong>shared across both ports</strong>: finish a mission in LARP, switch to VODKA, and pick up right where you left off.</p>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE SIMULATOR -->
+      <div class="sim-box">
+        <div class="sim-head">
+          <div>
+            <h3>
+              <span data-lang="es">🎮 Simulador interactivo de tu línea de campaña</span>
+              <span data-lang="en">🎮 Interactive campaign timeline simulator</span>
+            </h3>
+            <p style="font-size:12.8px;color:var(--text-dim);margin-top:2px;">
+              <span data-lang="es">Haz clic en cualquier misión para ponerla como <strong>★ Principal</strong>, usa <strong>📌</strong> para protegerla y pulsa <strong>Simular avance</strong>.</span>
+              <span data-lang="en">Click any mission to set it as <strong>★ Main Save</strong>, toggle <strong>📌</strong> to lock it, and click <strong>Simulate next mission</strong>.</span>
+            </p>
+          </div>
+          <div class="sim-controls">
+            <button class="btn-primary" onclick="simAdvance()">
+              <span data-lang="es">▶ Simular nueva misión</span>
+              <span data-lang="en">▶ Simulate next mission</span>
+            </button>
+            <button class="btn-ghost" onclick="simReset()">
+              <span data-lang="es">↺ Reiniciar ejemplo</span>
+              <span data-lang="en">↺ Reset example</span>
+            </button>
+          </div>
+        </div>
+        <div class="sim-slots" id="simSlots"></div>
+        <div class="sim-log" id="simLog"></div>
+      </div>
+    </section>
+
+    <!-- 5. OVERLAY F2 Y XBOX -->
+    <section class="card-section" id="overlay">
+      <div class="sec-head">
+        <div class="sec-badge">5</div>
+        <h2>
+          <span data-lang="es">Overlay dentro del juego (F2 y Control de Xbox)</span>
+          <span data-lang="en">In-game Overlay (F2 &amp; Xbox Controller)</span>
+        </h2>
+      </div>
+      <p class="sec-lead">
+        <span data-lang="es">No necesitas minimizar el juego ni usar Alt+Tab para ver en qué misión estás, cambiar de capítulo o saltar entre VODKA y LARP.</span>
+        <span data-lang="en">No need to Alt+Tab to see your current save, replay a chapter, or switch between VODKA and LARP.</span>
+      </p>
+
+      <div class="callout">
+        <span data-lang="es"><strong>Un solo atajo abre ambos overlays:</strong> pulsa <kbd>F2</kbd> en teclado o <kbd>LB</kbd> + <kbd>Pad ↓</kbd> en tu control de Xbox (verificado sin choque con WorldSmith, que usa <code>RB + Pad ←</code>). Aparecen a la vez el <strong>HUD discreto</strong> en la esquina y el <strong>Celular Vice City</strong>. Puedes arrastrar el celular con el mouse a cualquier parte de la pantalla y recordará su posición.</span>
+        <span data-lang="en"><strong>One shortcut toggles both overlays:</strong> press <kbd>F2</kbd> on keyboard or <kbd>LB</kbd> + <kbd>D-Pad ↓</kbd> on an Xbox controller (verified zero conflict with WorldSmith's <code>RB + D-Pad ←</code>). Both the <strong>compact HUD</strong> and the <strong>Vice City Smartphone</strong> open together. Drag the phone anywhere with your mouse and its position is saved automatically.</span>
+      </div>
+
+      <div class="overlay-showcase">
+        <div class="phone-stage">
+          <img src="assets/preview-phone.png" alt="Vice City Smartphone Overlay" onclick="openLightbox(this.src)">
+        </div>
+        <div class="overlay-details">
+          <div>
+            <h3 style="font-size:16.5px;font-weight:800;margin-bottom:6px;">
+              <span data-lang="es">📱 Así se ve el Overlay móvil dentro del juego</span>
+              <span data-lang="en">📱 How the mobile Overlay looks in-game</span>
+            </h3>
+            <ul class="overlay-bullets">
+              <li>
+                <span>⇄</span>
+                <span data-lang="es"><strong>Selector de port arriba:</strong> pulsa <kbd>RB</kbd>, <kbd>Tab</kbd> o haz clic en <code>⇄ VODKA v0.7.7</code> para cambiar entre VODKA y LARP sin salir del juego.</span>
+                <span data-lang="en"><strong>Top port switcher:</strong> press <kbd>RB</kbd>, <kbd>Tab</kbd>, or click <code>⇄ VODKA v0.7.7</code> to swap between VODKA and LARP right from the overlay.</span>
+              </li>
+              <li>
+                <span>📌</span>
+                <span data-lang="es"><strong>Misiones claras y paginadas:</strong> ves 6 capítulos por pantalla, tu misión activa resaltada en rosa neón y tus favoritas protegidas en dorado con <strong>📌</strong>.</span>
+                <span data-lang="en"><strong>Clean paginated missions:</strong> 6 chapters per view, your active save glowing in neon pink, and locked favorites highlighted in gold with <strong>📌</strong>.</span>
+              </li>
+              <li>
+                <span>🖱️</span>
+                <span data-lang="es"><strong>Posición libre:</strong> arrástralo con el mouse a cualquier esquina y guardará esa ubicación automáticamente.</span>
+                <span data-lang="en"><strong>Free placement:</strong> drag it anywhere on screen with your mouse and its position is remembered automatically.</span>
+              </li>
+            </ul>
+          </div>
+          <div class="hud-preview-box">
+            <div class="hud-preview-label">
+              <span data-lang="es">HUD discreto que lo acompaña en la esquina (click-through)</span>
+              <span data-lang="en">Companion corner HUD (click-through)</span>
+            </div>
+            <img src="assets/preview-hud.png" alt="HUD Overlay Preview" onclick="openLightbox(this.src)">
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:20px;font-size:16px;font-weight:800;">
+        <span data-lang="es">¿Qué pasa exactamente cuando eliges una misión en el overlay?</span>
+        <span data-lang="en">What happens step-by-step when you load a mission from the overlay?</span>
+      </h3>
+      <p style="font-size:13.6px;color:var(--text-dim);margin-top:4px;">
+        <span data-lang="es">Porque el motor de GTA VI mantiene el save cargado en memoria RAM mientras corre, cargar otra misión de forma segura sin corromper archivos sigue 3 pasos automáticos:</span>
+        <span data-lang="en">Because the GTA VI runtime caches save state in RAM while running, switching missions safely without file corruption follows 3 automatic steps:</span>
+      </p>
+
+      <div class="flow-3">
+        <div class="flow-step">
+          <span class="flow-num">1 / 3</span>
+          <h4 data-lang="es">Cierre limpio del juego</h4>
+          <h4 data-lang="en">Clean game close</h4>
+          <p data-lang="es">El Gestor cierra ordenadamente el port en ejecución (<code>vodka.exe</code> o <code>larp.exe</code>) y oculta temporalmente los overlays mientras se libera la carpeta de saves.</p>
+          <p data-lang="en">Save Manager gracefully closes the active port (<code>vodka.exe</code> or <code>larp.exe</code>) and temporarily hides the overlays while the save folder unlocks.</p>
+        </div>
+
+        <div class="flow-step">
+          <span class="flow-num">2 / 3</span>
+          <h4 data-lang="es">Copia verificada (SHA-256)</h4>
+          <h4 data-lang="en">Verified copy (SHA-256)</h4>
+          <p data-lang="es">Respalda tu estado previo en <code>seguridad\</code>, marca la misión elegida como <strong>★ Partida Principal</strong> y copia todos sus archivos al port seleccionado (el actual o el que cambiaste con <code>RB</code> / <code>Tab</code>).</p>
+          <p data-lang="en">Backs up your previous state to <code>seguridad\</code>, sets the chosen mission as <strong>★ Main Save</strong>, and copies every file with SHA-256 verification into the target port (current or switched via <code>RB</code> / <code>Tab</code>).</p>
+        </div>
+
+        <div class="flow-step">
+          <span class="flow-num">3 / 3</span>
+          <h4 data-lang="es">Relanzamiento y overlays listos</h4>
+          <h4 data-lang="en">Relaunch &amp; overlays restored</h4>
+          <p data-lang="es">Arranca automáticamente el port destino (VODKA o LARP) ya posicionado en tu misión. En cuanto vuelve a abrirse el juego, el HUD y el celular reaparecen actualizados.</p>
+          <p data-lang="en">Automatically launches the target port (VODKA or LARP) right into your chosen mission. As soon as the game window comes back, both HUD and smartphone reappear updated.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top:18px;font-size:16px;font-weight:800;">
+        <span data-lang="es">Controles completos del Overlay</span>
+        <span data-lang="en">Full Overlay Controls</span>
+      </h3>
+
+      <table class="ctrl-table">
+        <thead>
+          <tr>
+            <th data-lang="es">Acción</th>
+            <th data-lang="en">Action</th>
+            <th data-lang="es">Teclado / Mouse</th>
+            <th data-lang="en">Keyboard / Mouse</th>
+            <th data-lang="es">Control Xbox</th>
+            <th data-lang="en">Xbox Controller</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span data-lang="es">Abrir / cerrar HUD + Celular</span><span data-lang="en">Toggle HUD + Smartphone</span></td>
+            <td><kbd>F2</kbd></td>
+            <td><kbd>LB</kbd> + <kbd>Pad ↓</kbd></td>
+          </tr>
+          <tr>
+            <td><span data-lang="es">Mover posición del celular</span><span data-lang="en">Move smartphone position</span></td>
+            <td><span data-lang="es">Arrastrar desde la cabecera con Mouse</span><span data-lang="en">Drag top bar with Mouse</span></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td><span data-lang="es">Seleccionar misión</span><span data-lang="en">Select mission</span></td>
+            <td><kbd>↑</kbd> <kbd>↓</kbd> <span data-lang="es">o clic</span><span data-lang="en">or click</span></td>
+            <td><kbd>Pad ↑</kbd> / <kbd>Pad ↓</kbd></td>
+          </tr>
+          <tr>
+            <td><span data-lang="es">Cambiar de página (6 por vista)</span><span data-lang="en">Turn page (6 per view)</span></td>
+            <td><kbd>←</kbd> <kbd>→</kbd> <span data-lang="es">o botones ◀ ▶</span><span data-lang="en">or ◀ ▶ buttons</span></td>
+            <td><kbd>Pad ←</kbd> / <kbd>Pad →</kbd></td>
+          </tr>
+          <tr>
+            <td><span data-lang="es">Cambiar port destino (VODKA ↔ LARP)</span><span data-lang="en">Switch target port (VODKA ↔ LARP)</span></td>
+            <td><kbd>Tab</kbd> <span data-lang="es">o clic en <code>⇄ Port</code></span><span data-lang="en">or click <code>⇄ Port</code></span></td>
+            <td><kbd>RB</kbd></td>
+          </tr>
+          <tr>
+            <td><span data-lang="es">Cargar misión y reiniciar en ese port</span><span data-lang="en">Load mission &amp; launch port</span></td>
+            <td><kbd>Enter</kbd> <span data-lang="es">o botón <strong>▶ Cargar misión</strong></span><span data-lang="en">or <strong>▶ Load mission</strong></span></td>
+            <td><kbd>A</kbd></td>
+          </tr>
+          <tr>
+            <td><span data-lang="es">Cerrar overlay</span><span data-lang="en">Close overlay</span></td>
+            <td><kbd>F2</kbd> / <kbd>Esc</kbd></td>
+            <td><kbd>B</kbd></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. FAQ -->
+    <section class="card-section" id="faq">
+      <div class="sec-head">
+        <div class="sec-badge">6</div>
+        <h2>
+          <span data-lang="es">Preguntas frecuentes</span>
+          <span data-lang="en">Quick FAQ</span>
+        </h2>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary>
+            <span data-lang="es">¿Qué pasa si abro VODKA o LARP directamente sin pasar por el Gestor?</span>
+            <span data-lang="en">What happens if I open VODKA or LARP directly without Save Manager?</span>
+          </summary>
+          <p data-lang="es">El juego abrirá normalmente con la última misión que haya quedado copiada en ese port. La única diferencia es que mientras el Gestor esté cerrado no irá archivando las misiones nuevas en vivo; pero cuando vuelvas a abrir el Gestor, detectará automáticamente el último progreso de ese port.</p>
+          <p data-lang="en">The game opens normally with whichever mission was last copied into that port. While Save Manager is closed it won't archive intermediate missions live, though reopening Save Manager later will automatically detect your latest save.</p>
+        </details>
+
+        <details class="faq">
+          <summary>
+            <span data-lang="es">¿Puedo perder mis partidas si me equivoco al seleccionar una misión o borrarla?</span>
+            <span data-lang="en">Can I lose my saves if I overwrite or delete one by mistake?</span>
+          </summary>
+          <p data-lang="es">No. Todas las copias usan verificación criptográfica <strong>SHA-256</strong> y cualquier misión reemplazada, eliminada o limpiada por <em>Partida nueva</em> se mueve antes a la carpeta <code>seguridad\</code> con fecha y hora. Además, tus misiones clave puedes bloquearlas con <strong>📌 Proteger</strong>.</p>
+          <p data-lang="en">No. Every copy is verified with <strong>SHA-256</strong> hashes, and any mission replaced, deleted, or cleared by <em>New game</em> is moved into the timestamped <code>seguridad\</code> folder first. You can also lock key chapters with <strong>📌 Lock</strong>.</p>
+        </details>
+
+        <details class="faq">
+          <summary>
+            <span data-lang="es">Si el juego ya está en pantalla completa exclusiva, ¿se ve el overlay F2?</span>
+            <span data-lang="en">Does the F2 overlay show over fullscreen gameplay?</span>
+          </summary>
+          <p data-lang="es">Para que el HUD y el Celular Vice City se vean siempre por encima del juego de forma fluida, juega en modo <strong>Ventana sin bordes (Borderless)</strong>, que es el modo estándar recomendado tanto en VODKA como en LARP.</p>
+          <p data-lang="en">For the HUD and Vice City Smartphone to display cleanly on top of the game, run in <strong>Borderless Windowed</strong> mode (the standard recommended mode for both VODKA and LARP).</p>
+        </details>
+
+        <details class="faq">
+          <summary>
+            <span data-lang="es">¿Por qué algunas misiones muestran un solo archivo aunque el juego guardó varias veces?</span>
+            <span data-lang="en">Why do I only see one entry per mission even when the game autosaved several times?</span>
+          </summary>
+          <p data-lang="es">Es intencional: el Gestor mantiene automáticamente <strong>1 save limpio por misión</strong>. Si estás dentro de la misma misión y vuelve a autoguardar (por ejemplo en un checkpoint), actualiza ese mismo slot con el archivo más reciente sin ensuciarte la lista con duplicados (excepto si esa misión está protegida con <code>📌</code>, en cuyo caso crea el siguiente slot libre).</p>
+          <p data-lang="en">By design: Save Manager automatically keeps <strong>1 clean save per mission</strong>. Additional checkpoints inside the same mission refresh that slot cleanly instead of cluttering your list with duplicates (unless that slot is locked with <code>📌</code>, in which case it writes to the next free slot).</p>
+        </details>
+      </div>
+    </section>
+
+    <footer>
+      <span data-lang="es">GTA VI · Gestor de Partidas v1.0.0 — Hecho para la comunidad de VODKA &amp; LARP · 100% local y sin telemetría.</span>
+      <span data-lang="en">GTA VI · Save Manager v1.0.0 — Built for the VODKA &amp; LARP community · 100% local, zero telemetry.</span>
+    </footer>
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <img id="lightboxImg" src="" alt="Preview">
+</div>
+
+<script src="assets/guide-lang.js"></script>
+<script>
+  function openLightbox(src) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+  // --- Language manager (app sync -> URL ?lang -> localStorage -> browser locale) ---
+  function getInitialLang() {
+    try {
+      if (window.GTA6_SM_APP_LANG === 'es' || window.GTA6_SM_APP_LANG === 'en') return window.GTA6_SM_APP_LANG;
+    } catch (e) {}
+    try {
+      const p = new URLSearchParams(window.location.search).get('lang');
+      if (p === 'es' || p === 'en') return p;
+    } catch (e) {}
+    try {
+      const saved = localStorage.getItem('gta6_sm_guide_lang');
+      if (saved === 'es' || saved === 'en') return saved;
+    } catch (e) {}
+    const nav = (navigator.language || 'es').toLowerCase();
+    return nav.startsWith('es') ? 'es' : 'en';
+  }
+
+  let currentLang = getInitialLang();
+
+  function setLang(lang) {
+    currentLang = (lang === 'en') ? 'en' : 'es';
+    document.documentElement.lang = currentLang;
+    document.title = currentLang === 'en'
+      ? 'GTA VI · Save Manager — Official Guide (v1.0.0)'
+      : 'GTA VI · Gestor de Partidas — Guía Oficial (v1.0.0)';
+    document.getElementById('btnEs').classList.toggle('active', currentLang === 'es');
+    document.getElementById('btnEn').classList.toggle('active', currentLang === 'en');
+    try { localStorage.setItem('gta6_sm_guide_lang', currentLang); } catch (e) {}
+    renderSim();
+  }
+
+  // --- Scroll-spy for sidebar ---
+  const navLinks = Array.from(document.querySelectorAll('.nav-link'));
+  const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = '#' + entry.target.id;
+          navLinks.forEach(l => l.classList.toggle('active', l.getAttribute('href') === id));
+        }
+      });
+    }, { rootMargin: '-25% 0px -65% 0px' });
+    sections.forEach(s => io.observe(s));
+  }
+
+  // --- Interactive Campaign Simulator ---
+  const initialMissions = [
+    { num: 1, es: 'Prólogo', en: 'Prologue', port: 'VODKA v0.7.7', pinned: false },
+    { num: 2, es: 'Solo es un rasguño', en: 'Just a Scratch', port: 'VODKA v0.7.7', pinned: false },
+    { num: 3, es: 'Entrega de Donnie', en: "Donnie's Delivery", port: 'LARP v0.6.3', pinned: false },
+    { num: 4, es: 'Historial crediticio', en: 'Credit History', port: 'VODKA v0.7.7', pinned: false },
+    { num: 5, es: 'En las nubes', en: 'In the Clouds', port: 'LARP v0.6.3', pinned: true },
+    { num: 6, es: 'Día libre', en: 'Day Off', port: 'LARP v0.6.3', pinned: false },
+    { num: 7, es: 'Cielo despejado', en: 'Clear Skies', port: 'VODKA v0.7.7', pinned: false },
+    { num: 8, es: 'Armando una vida', en: 'Building a Life', port: 'VODKA v0.7.7', pinned: false }
+  ];
+
+  let simState = {
+    slots: JSON.parse(JSON.stringify(initialMissions)),
+    activeNum: 4,
+    nextCounter: 1,
+    lastEvent: null
+  };
+
+  function getNextUnlocked(startNum) {
+    let n = Math.max(1, startNum);
+    while (true) {
+      const found = simState.slots.find(s => s.num === n);
+      if (found && found.pinned) { n++; } else { return n; }
+    }
+  }
+
+  function simSelect(num) {
+    simState.activeNum = num;
+    simState.lastEvent = { type: 'select', num };
+    renderSim();
+  }
+
+  function simTogglePin(ev, num) {
+    ev.stopPropagation();
+    const s = simState.slots.find(x => x.num === num);
+    if (!s) return;
+    s.pinned = !s.pinned;
+    simState.lastEvent = { type: 'pin', num, pinned: s.pinned };
+    renderSim();
+  }
+
+  function simAdvance() {
+    const targetNum = getNextUnlocked(simState.activeNum + 1);
+    const skippedPinned = targetNum > (simState.activeNum + 1);
+    const existing = simState.slots.find(s => s.num === targetNum);
+    const newEs = 'Nueva misión ' + simState.nextCounter;
+    const newEn = 'New Mission ' + simState.nextCounter;
+    simState.nextCounter++;
+
+    let replacedOld = null;
+    if (existing) {
+      replacedOld = { es: existing.es, en: existing.en };
+      existing.es = newEs;
+      existing.en = newEn;
+      existing.port = 'VODKA v0.7.7';
+    } else {
+      simState.slots.push({ num: targetNum, es: newEs, en: newEn, port: 'VODKA v0.7.7', pinned: false });
+    }
+    simState.activeNum = targetNum;
+    simState.lastEvent = { type: 'advance', targetNum, skippedPinned, replacedOld, newEs, newEn };
+    renderSim();
+  }
+
+  function simReset() {
+    simState = {
+      slots: JSON.parse(JSON.stringify(initialMissions)),
+      activeNum: 4,
+      nextCounter: 1,
+      lastEvent: null
+    };
+    renderSim();
+  }
+
+  function pad3(n) { return '#' + String(n).padStart(3, '0'); }
+
+  function renderSim() {
+    const container = document.getElementById('simSlots');
+    const logEl = document.getElementById('simLog');
+    const nextNum = getNextUnlocked(simState.activeNum + 1);
+    const es = currentLang === 'es';
+
+    container.innerHTML = simState.slots.map(s => {
+      const isActive = s.num === simState.activeNum;
+      const isNext = s.num === nextNum;
+      const cls = ['sim-slot'];
+      if (isActive) cls.push('active');
+      else if (isNext) cls.push('next');
+      if (s.pinned) cls.push('pinned');
+
+      let stateText = es ? 'Guardada' : 'Saved';
+      let stateColor = '#9b8bb8';
+      if (isActive && s.pinned) { stateText = es ? '★ Principal 📌' : '★ Main 📌'; stateColor = '#f5c451'; }
+      else if (isActive) { stateText = es ? '★ Principal' : '★ Main'; stateColor = '#ff9ec4'; }
+      else if (s.pinned) { stateText = es ? '📌 Protegida' : '📌 Locked'; stateColor = '#f5c451'; }
+      else if (isNext) { stateText = es ? '⏭ Siguiente' : '⏭ Next'; stateColor = '#b7adff'; }
+
+      const name = es ? s.es : s.en;
+      const pinTitle = es ? (s.pinned ? 'Quitar pin' : 'Proteger') : (s.pinned ? 'Unlock' : 'Lock');
+
+      return `
+        <div class="${cls.join(' ')}" onclick="simSelect(${s.num})">
+          <div class="sim-slot-top">
+            <span style="color:${stateColor}">${stateText}</span>
+            <span style="color:#d6c8eb">${pad3(s.num)}</span>
+          </div>
+          <div class="sim-slot-name" title="${name}">${name}</div>
+          <div class="sim-slot-meta">
+            <span>${s.port}</span>
+            <button class="sim-pin-btn" onclick="simTogglePin(event, ${s.num})" title="${pinTitle}">📌</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const cur = simState.slots.find(s => s.num === simState.activeNum);
+    const nextSlot = simState.slots.find(s => s.num === nextNum);
+    const ev = simState.lastEvent;
+
+    if (!ev) {
+      logEl.innerHTML = es
+        ? `<strong>Estado inicial:</strong> Estás en <strong>${pad3(cur.num)} (${cur.es})</strong>. Como <strong>#005 está protegida 📌</strong>, al avanzar de misión el Gestor la saltará y actualizará <strong>${pad3(nextNum)} (${nextSlot ? nextSlot.es : 'nuevo'})</strong>, dejando intactos todos los demás.`
+        : `<strong>Initial state:</strong> You are on <strong>${pad3(cur.num)} (${cur.en})</strong>. Since <strong>#005 is locked 📌</strong>, advancing to the next mission skips it and updates <strong>${pad3(nextNum)} (${nextSlot ? nextSlot.en : 'new'})</strong>, keeping all other saves untouched.`;
+    } else if (ev.type === 'select') {
+      logEl.innerHTML = es
+        ? `<strong>Partida Principal cambiada a ${pad3(cur.num)} (${cur.es}):</strong> tus misiones posteriores siguen intactas. Cuando pases a la siguiente misión en el juego se actualizará <strong>${pad3(nextNum)}</strong>${nextSlot ? ' (' + nextSlot.es + ')' : ' (nueva)'}.`
+        : `<strong>Main Save switched to ${pad3(cur.num)} (${cur.en}):</strong> your later missions stay intact. When you progress in-game, <strong>${pad3(nextNum)}</strong>${nextSlot ? ' (' + nextSlot.en + ')' : ' (new)'} will be updated next.`;
+    } else if (ev.type === 'pin') {
+      logEl.innerHTML = es
+        ? `<strong>${pad3(ev.num)} ${ev.pinned ? 'protegida 📌' : 'desbloqueada'}:</strong> ${ev.pinned ? 'ahora nadie puede borrarla ni sobrescribirla automáticamente.' : 'vuelve a estar disponible para sustitución progresiva.'} Siguiente destino: <strong>${pad3(nextNum)}</strong>.`
+        : `<strong>${pad3(ev.num)} ${ev.pinned ? 'locked 📌' : 'unlocked'}:</strong> ${ev.pinned ? 'it can no longer be deleted or overwritten automatically.' : 'it is eligible for progressive replacement again.'} Next target: <strong>${pad3(nextNum)}</strong>.`;
+    } else if (ev.type === 'advance') {
+      const skipNoteEs = ev.skippedPinned ? ' (saltando misiones protegidas 📌)' : '';
+      const skipNoteEn = ev.skippedPinned ? ' (skipping locked 📌 slots)' : '';
+      if (ev.replacedOld) {
+        logEl.innerHTML = es
+          ? `<strong>✓ Nueva misión guardada en ${pad3(ev.targetNum)}${skipNoteEs}:</strong> sustituyó a <em>${ev.replacedOld.es}</em> (respaldada automáticamente en <code>seguridad\\reemplazados</code>). Las demás misiones posteriores siguen intactas.`
+          : `<strong>✓ New mission saved to ${pad3(ev.targetNum)}${skipNoteEn}:</strong> replaced <em>${ev.replacedOld.en}</em> (automatically backed up to <code>seguridad\\reemplazados</code>). Later missions remain intact.`;
+      } else {
+        logEl.innerHTML = es
+          ? `<strong>✓ Nueva misión creada en ${pad3(ev.targetNum)}${skipNoteEs}:</strong> tu campaña creció a ${simState.slots.length} misiones.`
+          : `<strong>✓ New mission created at ${pad3(ev.targetNum)}${skipNoteEn}:</strong> your campaign now has ${simState.slots.length} missions.`;
+      }
+    }
+  }
+
+  setLang(currentLang);
+</script>
+</body>
+</html>

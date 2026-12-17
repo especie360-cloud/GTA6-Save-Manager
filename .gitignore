@@ -1,0 +1,13 @@
+# Datos personales del usuario (se crean automáticamente al abrir el Gestor)
+saves-db/
+seguridad/
+config.json
+assets/guide-lang.js
+
+# Paquetes de distribución y temporales
+*.zip
+*.log
+*.bak
+Thumbs.db
+desktop.ini
+.DS_Store
