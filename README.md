@@ -2,64 +2,65 @@
   <img src="assets/vice-banner.jpg" alt="GTA VI Save Manager — Vice City Sunset" width="100%" style="border-radius:12px;" />
 </p>
 
-<h1 align="center">🌴 GTA VI · Gestor de Partidas / Save Manager</h1>
+<h1 align="center">🌴 GTA VI · Save Manager</h1>
 
 <p align="center">
-  <strong>v1.0.0</strong> · Bilingüe <strong>ES / EN</strong> · Historial unificado para <strong>VODKA v0.7.7</strong> &amp; <strong>LARP More Better v0.6.3</strong> · Overlay móvil <strong>F2</strong> + Control de Xbox
+  <strong>v1.0.0</strong> · Bilingual <strong>EN / ES</strong> · Unified campaign timeline for <strong>VODKA v0.7.7</strong> &amp; <strong>LARP More Better v0.6.3</strong> · In-game <strong>F2</strong> Smartphone Overlay + Xbox Controller
 </p>
 
 ---
 
 <p align="center">
-  <img src="assets/preview-ui.png" alt="Interfaz principal del Gestor de Partidas" width="88%" />
+  <img src="assets/preview-ui.png" alt="GTA VI Save Manager Main Interface" width="88%" />
 </p>
 
-## ✨ ¿Qué hace? / What does it do?
+## ✨ Features
 
-- **1 guardado limpio por misión (automático):** vigila tus autoguardados en vivo y archiva cada capítulo nuevo sin duplicados ni corrupción (verificación criptográfica **SHA-256**).
-- **Sustitución progresiva segura:** selecciona cualquier misión anterior como **Partida Principal** sin borrar las posteriores; al avanzar se actualizan paso a paso guardando copias previas en `seguridad\reemplazados`.
-- **Misiones protegidas (`📌`):** bloquea tus capítulos favoritos para que nadie pueda borrarlos ni sobrescribirlos automáticamente.
-- **Historial compartido `VODKA ↔ LARP`:** avanza en un port y continúa exactamente en el mismo punto en el otro.
-- **Overlay dentro del juego (`F2` o `LB + Pad ↓`):** abre a la vez el **HUD discreto** y el **Celular Vice City** arrastrable, con soporte completo de mouse, teclado y **control de Xbox** (`Pad ↑/↓`, `Pad ←/→`, `RB` para cambiar de port, `A` para cargar, `B` para cerrar).
-- **100% portable y bilingüe (`ES / EN`):** sin instalaciones externas, incluye guía interactiva interna (**`Guia-Save-Manager.html`**) accesible desde el botón **`?`** del Gestor.
+- **Automatic 1-Save-Per-Mission Archiving:** watches your autosaves live and archives one clean snapshot per mission with **SHA-256** verification — zero duplicate clutter, zero corruption.
+- **Safe Progressive Substitution:** load any earlier mission as your **Main Save** without deleting later progress. As you play forward, subsequent slots update step by step while replaced copies are safely archived in `seguridad\reemplazados`.
+- **Locked Favorites (`📌`):** pin your favorite chapters so they can never be deleted or overwritten automatically (progressive saving automatically skips pinned slots).
+- **Shared `VODKA ↔ LARP` Timeline:** progress through a mission on one port and pick up right where you left off on the other.
+- **In-Game Overlay (`F2` or `LB + D-Pad ↓`):** toggles both a compact click-through **HUD** and a draggable **Vice City Smartphone** with full mouse, keyboard, and **Xbox controller** support (`D-Pad ↑/↓` select, `D-Pad ←/→` page, `RB` switch port, `A` load mission, `B` close).
+- **100% Portable & Bilingual (`EN / ES`):** no external dependencies, auto-detects Windows language (switchable live), and includes an interactive offline guide (**`Guia-Save-Manager.html`**) via the **`?`** button.
 
 <p align="center">
-  <img src="assets/preview-phone.png" alt="Overlay Smartphone Vice City" height="460" />
+  <img src="assets/preview-phone.png" alt="Vice City Smartphone Overlay" height="460" />
   &nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="assets/preview-hud.png" alt="HUD Overlay" width="330" />
+  <img src="assets/preview-hud.png" alt="Corner HUD Overlay" width="330" />
 </p>
 
 ---
 
-## 🚀 Instalación rápida / Quick Start
+## 🚀 Quick Start
 
-1. Descarga el archivo **`GTA6-Save-Manager-v1.0.0.zip`** desde la sección **[Releases](../../releases/latest)**.
-2. Descomprímelo en una carpeta (idealmente junto a tus carpetas de `VODKA` y/o `LARP` para detección automática).
-3. Ejecuta **`Abrir-Save-Manager.cmd`** (si tu port está en otra ruta, agrégalo con el botón **`+`**).
-4. *(Opcional)* Ejecuta **`Crear-Acceso-Directo.cmd`** para crear un acceso directo en tu Escritorio con el ícono Vice City.
-5. Pulsa **`?`** dentro del Gestor o abre **`Guia-Save-Manager.html`** para ver el manual completo interactivo en Español / Inglés.
+1. Download **`GTA6-Save-Manager-v1.0.0.zip`** from **[Releases](../../releases/latest)**.
+2. Extract it anywhere (ideally next to your `VODKA` and/or `LARP` folders for automatic detection).
+3. Run **`Abrir-Save-Manager.cmd`** (if your port lives on another path or drive, add it via the **`+`** button).
+4. *(Optional)* Run **`Crear-Acceso-Directo.cmd`** to create a Desktop shortcut with the Vice City palm icon.
+5. Click **`?`** inside the app or open **`Guia-Save-Manager.html`** for the full interactive manual (English & Spanish).
 
-> **Recomendación / Tip:** Para tener la línea completa desde `#001 Prólogo`, se recomienda iniciar una partida desde cero con **Partida nueva**. Si ya llevas avance en VODKA o LARP, el Gestor detectará automáticamente la misión donde te quedaste e irá sumando las nuevas a partir de ahí.
+> **Recommendation:** Starting a fresh playthrough via **New game** is recommended so your timeline builds cleanly from `#001 Prologue` onward. Already mid-campaign on VODKA or LARP? Save Manager automatically detects the mission where you left off and appends every new mission from that point forward.
 
 ---
 
-## 🎮 Controles del Overlay / Overlay Controls
+## 🎮 In-Game Overlay Controls
 
-| Acción / Action | Teclado / Mouse | Control Xbox |
+| Action | Keyboard / Mouse | Xbox Controller |
 | :--- | :--- | :--- |
-| Abrir / cerrar HUD + Celular | `F2` | `LB` + `Pad ↓` |
-| Seleccionar misión | `↑` / `↓` o clic | `Pad ↑` / `Pad ↓` |
-| Cambiar de página (6 por vista) | `←` / `→` | `Pad ←` / `Pad →` |
-| Cambiar port destino (`VODKA ↔ LARP`) | `Tab` o clic en `⇄ Port` | `RB` |
-| Cargar misión y relanzar | `Enter` o `▶ Cargar misión` | `A` |
-| Cerrar overlay | `F2` / `Esc` | `B` |
+| Toggle HUD + Smartphone | `F2` | `LB` + `D-Pad ↓` |
+| Move smartphone position | Drag top bar with Mouse | — |
+| Select mission | `↑` / `↓` or click | `D-Pad ↑` / `D-Pad ↓` |
+| Turn page (6 per view) | `←` / `→` | `D-Pad ←` / `D-Pad →` |
+| Switch target port (`VODKA ↔ LARP`) | `Tab` or click `⇄ Port` | `RB` |
+| Load mission & launch port | `Enter` or `▶ Load mission` | `A` |
+| Close overlay | `F2` / `Esc` | `B` |
 
-*(Sin conflictos con WorldSmith, que usa `RB + Pad ←`.)*
+*(Verified zero conflict with WorldSmith, which uses `RB + D-Pad ←`.)*
 
 ---
 
-## 📦 Ports compatibles / Supported Ports
+## 📦 Compatibility
 
 - **VODKA v0.7.7**
 - **LARP More Better v0.6.3**
-- Compatible con Windows 10 y Windows 11 (PowerShell 5.1 nativo, sin dependencias).
+- **Windows 10 / Windows 11** (native PowerShell 5.1, zero external installs required; run the game in **Borderless Windowed** mode for overlays).
