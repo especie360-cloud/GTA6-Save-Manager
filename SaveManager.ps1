@@ -147,7 +147,7 @@ public class SaveMgrF2HotkeyListener : NativeWindow, IDisposable {
 }
 
 $ErrorActionPreference = 'Stop'
-$script:AppVersion = 'v1.0.0'
+$script:AppVersion = 'v1.0.1'
 
 # --- Rutas base ---
 $AppRoot      = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -649,6 +649,83 @@ function Format-DisplayDateString([string]$raw) {
     return $raw
 }
 
+# --- Traducción visual al vuelo ES <-> EN para saves (sin modificar el archivo binario del juego) ---
+$script:MissionNamePairs = @(
+    @('Prólogo',               'Prologue'),
+    @('Solo es un rasguño',    'Just a Scratch'),
+    @('Entrega de Donnie',     "Donnie's Delivery"),
+    @('Historial crediticio',  'Credit History'),
+    @('En las nubes',          'In the Clouds'),
+    @('Día libre',             'Day Off'),
+    @('Cielo despejado',       'Clear Skies'),
+    @('Armando una vida',      'Building a Life'),
+    @('Vamos de pesca',        'Gone Fishing'),
+    @('Atención indeseada',    'Unwanted Attention')
+)
+
+function Normalize-LookupKey([string]$text) {
+    if ([string]::IsNullOrWhiteSpace($text)) { return '' }
+    $n = $text.Trim().ToLowerInvariant().Normalize([System.Text.NormalizationForm]::FormD)
+    $sb = New-Object System.Text.StringBuilder
+    foreach ($ch in $n.ToCharArray()) {
+        if ([System.Globalization.CharUnicodeInfo]::GetUnicodeCategory($ch) -ne [System.Globalization.UnicodeCategory]::NonSpacingMark) {
+            [void]$sb.Append($ch)
+        }
+    }
+    return ($sb.ToString() -replace '\s+', ' ')
+}
+
+$script:MissionMapEs = @{}
+$script:MissionMapEn = @{}
+foreach ($pair in $script:MissionNamePairs) {
+    $kEs = Normalize-LookupKey $pair[0]
+    $kEn = Normalize-LookupKey $pair[1]
+    $script:MissionMapEs[$kEs] = $pair[0]; $script:MissionMapEs[$kEn] = $pair[0]
+    $script:MissionMapEn[$kEs] = $pair[1]; $script:MissionMapEn[$kEn] = $pair[1]
+}
+
+function Format-DisplayMissionName([string]$name) {
+    if ([string]::IsNullOrWhiteSpace($name)) { return '' }
+    $key = Normalize-LookupKey $name
+    $isEn = ($script:Config -and $script:Config.Language -eq 'en')
+    if ($isEn) {
+        if ($script:MissionMapEn.ContainsKey($key)) { return $script:MissionMapEn[$key] }
+    } else {
+        if ($script:MissionMapEs.ContainsKey($key)) { return $script:MissionMapEs[$key] }
+    }
+    return $name
+}
+
+function Format-DisplaySaveType([string]$saveType) {
+    if ([string]::IsNullOrWhiteSpace($saveType) -or $saveType -eq '-') { return $saveType }
+    $key = Normalize-LookupKey $saveType
+    $isEn = ($script:Config -and $script:Config.Language -eq 'en')
+    switch ($key) {
+        'autoguardado'  { return $(if ($isEn) { 'Autosave' } else { 'Autoguardado' }) }
+        'autosave'      { return $(if ($isEn) { 'Autosave' } else { 'Autoguardado' }) }
+        'copia manual'  { return $(if ($isEn) { 'Manual backup' } else { 'Copia manual' }) }
+        'manual backup' { return $(if ($isEn) { 'Manual backup' } else { 'Copia manual' }) }
+        'guardado'      { return $(if ($isEn) { 'Save' } else { 'Guardado' }) }
+        'save'          { return $(if ($isEn) { 'Save' } else { 'Guardado' }) }
+        'manual'        { return 'Manual' }
+        default         { return $saveType }
+    }
+}
+
+function Format-DisplayNote([string]$note) {
+    if ([string]::IsNullOrWhiteSpace($note)) { return '' }
+    $key = Normalize-LookupKey $note
+    $isEn = ($script:Config -and $script:Config.Language -eq 'en')
+    switch ($key) {
+        'captura inicial'            { return $(if ($isEn) { 'Initial backup' } else { 'Captura inicial' }) }
+        'captura inicial automatica' { return $(if ($isEn) { 'Initial backup' } else { 'Captura inicial' }) }
+        'initial backup'             { return $(if ($isEn) { 'Initial backup' } else { 'Captura inicial' }) }
+        'importado'                  { return $(if ($isEn) { 'Imported' } else { 'Importado' }) }
+        'imported'                   { return $(if ($isEn) { 'Imported' } else { 'Importado' }) }
+        default                      { return $note }
+    }
+}
+
 function Parse-SaveHeader([string]$headerPath) {
     $result = [pscustomobject]@{
         RawTitle     = ''
@@ -866,8 +943,10 @@ function Get-AllArchivedSaves {
             Number      = [int]$m.Number
             NumLabel    = ('#{0:D3}' -f [int]$m.Number)
             MissionName = [string]$m.MissionName
+            DisplayMission  = (Format-DisplayMissionName ([string]$m.MissionName))
             RawTitle    = [string]$m.RawTitle
             SaveType    = [string]$m.SaveType
+            DisplaySaveType = (Format-DisplaySaveType ([string]$m.SaveType))
             Slot        = [string]$m.Slot
             PortName    = [string]$m.PortName
             CapturedAt  = [string]$m.CapturedAt
@@ -876,6 +955,7 @@ function Get-AllArchivedSaves {
             Sha256      = [string]$m.Sha256
             FileCount   = [int]$m.FileCount
             Note        = [string]$m.Note
+            DisplayNote = (Format-DisplayNote ([string]$m.Note))
             IsManualCap = [bool]$m.IsManualCap
             Pinned      = $isPinned
             StateLabel  = ''
@@ -1603,11 +1683,11 @@ function Show-DarkInputDialog([string]$title, [string]$label1, [string]$val1, [s
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Estado" Binding="{Binding StateLabel}" Width="110"/>
                                 <DataGridTextColumn Header="#" Binding="{Binding NumLabel}" Width="64"/>
-                                <DataGridTextColumn Header="Misión / Guardado" Binding="{Binding MissionName}" Width="2*"/>
-                                <DataGridTextColumn Header="Tipo" Binding="{Binding SaveType}" Width="118"/>
+                                <DataGridTextColumn Header="Misión / Guardado" Binding="{Binding DisplayMission}" Width="2*"/>
+                                <DataGridTextColumn Header="Tipo" Binding="{Binding DisplaySaveType}" Width="118"/>
                                 <DataGridTextColumn Header="Fecha" Binding="{Binding SaveTimeFmt}" Width="148"/>
                                 <DataGridTextColumn Header="Port" Binding="{Binding PortName}" Width="1.5*"/>
-                                <DataGridTextColumn Header="Nota" Binding="{Binding Note}" Width="1.3*"/>
+                                <DataGridTextColumn Header="Nota" Binding="{Binding DisplayNote}" Width="1.3*"/>
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -1903,14 +1983,14 @@ function Update-OverlayHudContent {
 
     $portLabel = if ($port) { $port.Name } else { 'GTA VI' }
     if ($principalItem) {
-        $OvMission.Text = $principalItem.MissionName
-        $OvSub.Text = "$($principalItem.SaveType)  ·  $portLabel  ·  $($principalItem.SaveTimeFmt)"
+        $OvMission.Text = Format-DisplayMissionName $principalItem.MissionName
+        $OvSub.Text = "$(Format-DisplaySaveType $principalItem.SaveType)  ·  $portLabel  ·  $($principalItem.SaveTimeFmt)"
     } elseif ($info -and $info.HasSave) {
-        $OvMission.Text = $info.MissionName
+        $OvMission.Text = Format-DisplayMissionName $info.MissionName
         $dtShort = if ($info.LastWrite) { $info.LastWrite.ToString('HH:mm:ss') } else { '-' }
-        $OvSub.Text = "$($info.SaveType)  ·  $portLabel  ·  $dtShort"
+        $OvSub.Text = "$(Format-DisplaySaveType $info.SaveType)  ·  $portLabel  ·  $dtShort"
     } else {
-        $OvMission.Text = if ($info) { $info.MissionName } else { T 'EmptySaveTitle' }
+        $OvMission.Text = if ($info) { Format-DisplayMissionName $info.MissionName } else { T 'EmptySaveTitle' }
         $OvSub.Text = $portLabel
     }
 
@@ -1929,7 +2009,7 @@ function Update-OverlayHudContent {
         $nextNum = Get-NextUnlockedSlotNumber ($curNum + 1) $script:AllArchived
         $nextExisting = $script:AllArchived | Where-Object { $_.Number -eq $nextNum } | Select-Object -First 1
         if ($nextExisting) {
-            $OvNext.Text = TF 'OvNextReplaceFmt' @($nextNum, $nextExisting.MissionName)
+            $OvNext.Text = TF 'OvNextReplaceFmt' @($nextNum, (Format-DisplayMissionName $nextExisting.MissionName))
             $OvNext.Foreground = $conv.ConvertFromString('#FFB88A')
         } else {
             $OvNext.Text = TF 'OvNextCreateFmt' @($nextNum)
@@ -2287,10 +2367,10 @@ function Render-PhoneOverlay {
         } else {
             $PhBadge.Text = TF 'PhoneBadgeSelFmt' @($previewItem.Number)
         }
-        $PhActiveMission.Text = $previewItem.MissionName
+        $PhActiveMission.Text = Format-DisplayMissionName $previewItem.MissionName
     } elseif ($script:LastActiveInfo -and $script:LastActiveInfo.HasSave) {
         $PhBadge.Text         = T 'PhoneBadgeNew'
-        $PhActiveMission.Text = $script:LastActiveInfo.MissionName
+        $PhActiveMission.Text = Format-DisplayMissionName $script:LastActiveInfo.MissionName
     } else {
         $PhBadge.Text         = T 'PhoneBadgeNew'
         $PhActiveMission.Text = T 'EmptySaveTitle'
@@ -2357,7 +2437,7 @@ function Render-PhoneOverlay {
             [System.Windows.Controls.Grid]::SetColumn($tNum, 0)
 
             $tName = New-Object System.Windows.Controls.TextBlock
-            $tName.Text = $it.MissionName
+            $tName.Text = Format-DisplayMissionName $it.MissionName
             $tName.Foreground = if ($isSelected -or $isActive) { $conv.ConvertFromString('#FFFFFF') } elseif ($it.Pinned) { $conv.ConvertFromString('#FDE68A') } else { $conv.ConvertFromString('#EFE8FA') }
             $tName.FontSize = 13
             $tName.FontWeight = if ($isSelected -or $isActive -or $it.Pinned) { 'SemiBold' } else { 'Normal' }
@@ -2772,7 +2852,10 @@ function Apply-LanguageUI {
     Update-WatchBadge
 
     foreach ($it in $script:AllArchived) {
-        $it.SaveTimeFmt = Format-DisplayDateString $it.SaveTime
+        $it.SaveTimeFmt     = Format-DisplayDateString $it.SaveTime
+        $it.DisplayMission  = Format-DisplayMissionName $it.MissionName
+        $it.DisplaySaveType = Format-DisplaySaveType $it.SaveType
+        $it.DisplayNote     = Format-DisplayNote $it.Note
     }
     $null = Refresh-ActiveCard
     Apply-GridFilter $false
@@ -2846,22 +2929,22 @@ function Refresh-ActiveCard {
 
     if ($principalItem) {
         $TxtPrincipalBadge.Text = TF 'BadgePrincipalFmt' @($curNum)
-        $TxtActiveMission.Text  = $principalItem.MissionName
-        $TxtActiveDetails.Text  = "$($principalItem.SaveType)  ·  $($principalItem.Slot)  ·  $($principalItem.SaveTimeFmt)"
+        $TxtActiveMission.Text  = Format-DisplayMissionName $principalItem.MissionName
+        $TxtActiveDetails.Text  = "$(Format-DisplaySaveType $principalItem.SaveType)  ·  $($principalItem.Slot)  ·  $($principalItem.SaveTimeFmt)"
     } elseif ($info.HasSave) {
         $TxtPrincipalBadge.Text = T 'BadgeNew'
-        $TxtActiveMission.Text  = $info.MissionName
+        $TxtActiveMission.Text  = Format-DisplayMissionName $info.MissionName
         $dtStr = Format-DisplayDate $info.LastWrite
-        $TxtActiveDetails.Text  = "$($info.SaveType)  ·  $($info.Slot)  ·  $dtStr"
+        $TxtActiveDetails.Text  = "$(Format-DisplaySaveType $info.SaveType)  ·  $($info.Slot)  ·  $dtStr"
     } else {
         $TxtPrincipalBadge.Text = T 'BadgeNew'
-        $TxtActiveMission.Text  = $info.MissionName
+        $TxtActiveMission.Text  = Format-DisplayMissionName $info.MissionName
         $TxtActiveDetails.Text  = if ($info.FileCount -eq 0) { T 'EmptySaveHint' } else { TF 'ProfileOnlyHint' @($info.FileCount) }
     }
 
     if ($nextExisting) {
         $extra = if ($laterCount -gt 0) { TF 'NextReplaceExtra' @($laterCount) } else { '' }
-        $TxtNextAction.Text = TF 'NextReplaceFmt' @($nextNum, $nextExisting.MissionName, $extra)
+        $TxtNextAction.Text = TF 'NextReplaceFmt' @($nextNum, (Format-DisplayMissionName $nextExisting.MissionName), $extra)
         $TxtNextAction.Foreground = $conv.ConvertFromString('#FFB88A')
     } else {
         $TxtNextAction.Text = TF 'NextCreateFmt' @($nextNum)
@@ -2899,7 +2982,7 @@ function Apply-GridFilter([bool]$jumpToPrincipal = $false) {
     $items = @($script:AllArchived | Sort-Object Number)
     if ($q) {
         $items = @($items | Where-Object {
-            $_.MissionName -ilike "*$q*" -or $_.Note -ilike "*$q*" -or $_.PortName -ilike "*$q*" -or $_.SaveType -ilike "*$q*" -or $_.NumLabel -ilike "*$q*"
+            $_.MissionName -ilike "*$q*" -or $_.DisplayMission -ilike "*$q*" -or $_.Note -ilike "*$q*" -or $_.DisplayNote -ilike "*$q*" -or $_.PortName -ilike "*$q*" -or $_.SaveType -ilike "*$q*" -or $_.DisplaySaveType -ilike "*$q*" -or $_.NumLabel -ilike "*$q*"
         })
     }
 
@@ -2950,7 +3033,8 @@ function Refresh-ArchiveList([bool]$jumpToPrincipal = $false) {
 function Update-SelectedButtonLabel {
     $sel = $GridSaves.SelectedItem
     if ($sel) {
-        $shortName = if ($sel.MissionName.Length -gt 22) { $sel.MissionName.Substring(0, 22) + '...' } else { $sel.MissionName }
+        $dispM = Format-DisplayMissionName $sel.MissionName
+        $shortName = if ($dispM.Length -gt 22) { $dispM.Substring(0, 22) + '...' } else { $dispM }
         $BtnSetPrincipal.Content = TF 'BtnSetPrincipalFmt' @($sel.NumLabel, $shortName)
         $BtnTogglePin.Content = if ($sel.Pinned) { T 'BtnUnpin' } else { T 'BtnPin' }
     } else {
