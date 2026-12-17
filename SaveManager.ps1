@@ -147,7 +147,7 @@ public class SaveMgrF2HotkeyListener : NativeWindow, IDisposable {
 }
 
 $ErrorActionPreference = 'Stop'
-$script:AppVersion = 'v1.0.1'
+$script:AppVersion = 'v1.0.2'
 
 # --- Rutas base ---
 $AppRoot      = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -271,6 +271,7 @@ $script:Strings = @{
         MsgSelectFirst     = 'Elige primero una misión de la lista.'
         MsgCloseGameFirst  = 'Cierra el juego primero ({0}) para cambiar de partida sin riesgos.'
         MsgAlreadyRunning  = '{0} ya está abierto.'
+        MsgAlreadyOpen     = 'El Gestor de Partidas ya está abierto en otra ventana. Ciérrala primero para evitar conflictos con F2 y los respaldos.'
         MsgNoLauncher      = "No encontramos el lanzador del juego en:`n{0}"
         MsgLaunchErr       = "No se pudo abrir el juego:`n{0}"
         MsgSafetyErr       = 'No pudimos guardar el respaldo de seguridad previo, así que no tocamos nada.'
@@ -434,6 +435,7 @@ $script:Strings = @{
         MsgSelectFirst     = 'Pick a mission from the list first.'
         MsgCloseGameFirst  = 'Please close the game ({0}) before switching saves.'
         MsgAlreadyRunning  = '{0} is already running.'
+        MsgAlreadyOpen     = 'Save Manager is already running in another window. Close it first to avoid F2 and backup conflicts.'
         MsgNoLauncher      = "Couldn't find the game launcher at:`n{0}"
         MsgLaunchErr       = "Couldn't launch the game:`n{0}"
         MsgSafetyErr       = "Couldn't create a safety backup first, so nothing was changed."
@@ -585,6 +587,14 @@ function Save-AppConfig($cfg) {
 }
 
 $script:Config = Load-AppConfig
+
+# Evitar doble instancia simultánea (evita colisiones en F2, saves-db y seguridad)
+$script:SingleInstanceCreated = $false
+$script:SingleInstanceMutex = New-Object System.Threading.Mutex($true, 'Local\GTA6SaveManager_SingleInstance', [ref]$script:SingleInstanceCreated)
+if (-not $script:SingleInstanceCreated) {
+    [System.Windows.MessageBox]::Show((T 'MsgAlreadyOpen'), (T 'AppWindowTitle'), 'OK', 'Information') | Out-Null
+    exit 0
+}
 
 function Discover-AvailablePorts {
     $list = [System.Collections.Generic.List[object]]::new()
@@ -851,21 +861,41 @@ function Inspect-SaveFolder([string]$savesPath) {
 }
 
 function Copy-FolderVerified([string]$srcDir, [string]$dstDir) {
-    if (Test-Path -LiteralPath $dstDir) {
-        Remove-Item -LiteralPath $dstDir -Recurse -Force
-    }
-    New-Item -ItemType Directory -Force $dstDir | Out-Null
-    Get-ChildItem -LiteralPath $srcDir -Force | Copy-Item -Destination $dstDir -Recurse -Force
+    $srcNorm = $srcDir.TrimEnd('\')
+    $dstNorm = $dstDir.TrimEnd('\')
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            if (Test-Path -LiteralPath $dstNorm) {
+                Remove-Item -LiteralPath $dstNorm -Recurse -Force -ErrorAction Stop
+            }
+            [void][System.IO.Directory]::CreateDirectory($dstNorm)
 
-    $sFiles = @(Get-ChildItem -LiteralPath $srcDir -Recurse -File -Force | Sort-Object { $_.FullName.Substring($srcDir.Length) })
-    $dFiles = @(Get-ChildItem -LiteralPath $dstDir -Recurse -File -Force | Sort-Object { $_.FullName.Substring($dstDir.Length) })
-    if ($sFiles.Count -ne $dFiles.Count -or $sFiles.Count -eq 0) { return $false }
-    for ($i = 0; $i -lt $sFiles.Count; $i++) {
-        $h1 = (Get-FileHash -LiteralPath $sFiles[$i].FullName -Algorithm SHA256).Hash
-        $h2 = (Get-FileHash -LiteralPath $dFiles[$i].FullName -Algorithm SHA256).Hash
-        if ($h1 -ne $h2) { return $false }
+            $sFiles = @(Get-ChildItem -LiteralPath $srcNorm -Recurse -File -Force -ErrorAction Stop | Sort-Object { $_.FullName.Substring($srcNorm.Length) })
+            if ($sFiles.Count -eq 0) { return $false }
+
+            $allMatch = $true
+            foreach ($sf in $sFiles) {
+                $rel    = $sf.FullName.Substring($srcNorm.Length).TrimStart('\')
+                $dfPath = Join-Path $dstNorm $rel
+                $dfDir  = Split-Path -Parent $dfPath
+                if (-not [System.IO.Directory]::Exists($dfDir)) {
+                    [void][System.IO.Directory]::CreateDirectory($dfDir)
+                }
+                [System.IO.File]::Copy($sf.FullName, $dfPath, $true)
+                $h1 = (Get-FileHash -LiteralPath $sf.FullName -Algorithm SHA256 -ErrorAction Stop).Hash
+                $h2 = (Get-FileHash -LiteralPath $dfPath -Algorithm SHA256 -ErrorAction Stop).Hash
+                if ($h1 -ne $h2) { $allMatch = $false; break }
+            }
+            if ($allMatch) {
+                $dFiles = @(Get-ChildItem -LiteralPath $dstNorm -Recurse -File -Force -ErrorAction Stop)
+                if ($dFiles.Count -eq $sFiles.Count) { return $true }
+            }
+        } catch {
+            if ($attempt -ge 3) { throw }
+        }
+        Start-Sleep -Milliseconds 250
     }
-    return $true
+    return $false
 }
 
 function Is-PortGameRunning($port) {
@@ -2626,7 +2656,8 @@ $PhoneLoadTimer.Add_Tick({
         'closing' {
             $procs = @(Get-Process -Name 'vodka','larp' -ErrorAction SilentlyContinue)
             if ($procs.Count -eq 0) {
-                $script:PhoneLoadStage = 'swapping'
+                $script:PhoneLoadStage = 'settling'
+                $script:PhoneCloseStarted = Get-Date
                 $PhStatusText.Text = TF 'PhoneStepCopyFmt' @($script:PhoneLoadTarget.NumLabel)
                 $PhStatusText.Foreground = $conv.ConvertFromString('#FFB88A')
                 return
@@ -2636,6 +2667,12 @@ $PhoneLoadTimer.Add_Tick({
                 foreach ($pr in $procs) {
                     try { Stop-Process -Id $pr.Id -Force -ErrorAction SilentlyContinue } catch { }
                 }
+            }
+        }
+        'settling' {
+            # Pausa breve tras cerrar el juego para que NTFS libere los archivos de guardado
+            if (((Get-Date) - $script:PhoneCloseStarted).TotalMilliseconds -ge 500) {
+                $script:PhoneLoadStage = 'swapping'
             }
         }
         'swapping' {
@@ -3043,7 +3080,10 @@ function Update-SelectedButtonLabel {
     }
 }
 
+$script:IsSwapping = $false
+
 function Promote-SaveToPrincipal($sel, [bool]$skipConfirm = $false) {
+    if ($script:IsSwapping) { return $false }
     if (-not $sel) {
         [System.Windows.MessageBox]::Show((T 'MsgSelectFirst'), (T 'AppWindowTitle'), 'OK', 'Information') | Out-Null
         return $false
@@ -3070,11 +3110,13 @@ function Promote-SaveToPrincipal($sel, [bool]$skipConfirm = $false) {
         if ($ans -ne 'Yes') { return $false }
     }
 
+    $script:IsSwapping = $true
     try {
         $curInfo = Inspect-SaveFolder $port.Saves
         if ($curInfo.HasSave) {
             $safeTag = Get-SafeFolderName $curInfo.MissionName 32
-            $safeDst = Join-Path $SafetyRoot ("antes-cambiar-" + (Get-Date).ToString('yyyyMMdd-HHmmss') + "-$safeTag\saves")
+            $uniqId  = (Get-Date).ToString('yyyyMMdd-HHmmss-fff') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 4)
+            $safeDst = Join-Path $SafetyRoot ("antes-cambiar-$uniqId-$safeTag\saves")
             if (-not (Copy-FolderVerified $port.Saves $safeDst)) {
                 [System.Windows.MessageBox]::Show((T 'MsgSafetyErr'), (T 'AppWindowTitle'), 'OK', 'Error') | Out-Null
                 return $false
@@ -3099,6 +3141,8 @@ function Promote-SaveToPrincipal($sel, [bool]$skipConfirm = $false) {
         Add-Content -LiteralPath (Join-Path $AppRoot 'app.log') -Value ("[" + (Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + "] Promote-SaveToPrincipal ERROR: " + $errMsg) -Encoding UTF8
         [System.Windows.MessageBox]::Show((T 'MsgLoadErr') + "`n`n$errMsg", (T 'AppWindowTitle'), 'OK', 'Error') | Out-Null
         return $false
+    } finally {
+        $script:IsSwapping = $false
     }
 }
 
@@ -3398,7 +3442,8 @@ $BtnStartFresh.Add_Click({
     if ($ans -ne 'Yes') { return }
 
     if ($info -and $info.HasSave) {
-        $safeDst = Join-Path $SafetyRoot ("antes-nuevo-" + (Get-Date).ToString('yyyyMMdd-HHmmss') + '\saves')
+        $uniqId  = (Get-Date).ToString('yyyyMMdd-HHmmss-fff') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 4)
+        $safeDst = Join-Path $SafetyRoot ("antes-nuevo-$uniqId\saves")
         if (-not (Copy-FolderVerified $port.Saves $safeDst)) {
             [System.Windows.MessageBox]::Show((T 'MsgSafetyErr'), (T 'AppWindowTitle'), 'OK', 'Error') | Out-Null
             return
@@ -3463,7 +3508,10 @@ $BtnDelete.Add_Click({
         (T 'MsgDeleteTitle'), 'YesNo', 'Warning'
     )
     if ($ans -ne 'Yes') { return }
-    Remove-Item -LiteralPath $sel.FolderPath -Recurse -Force
+    $delRoot = Join-Path $SafetyRoot 'eliminados'
+    New-Item -ItemType Directory -Force $delRoot | Out-Null
+    $delLeaf = (Get-Date).ToString('yyyyMMdd-HHmmss-fff') + '_' + (Split-Path -Leaf $sel.FolderPath)
+    Move-Item -LiteralPath $sel.FolderPath -Destination (Join-Path $delRoot $delLeaf) -Force
     Refresh-ArchiveList $false
     $null = Refresh-ActiveCard
     Set-Footer (TF 'FooterDeletedFmt' @($sel.NumLabel, $sel.MissionName)) '#FF7E96'
@@ -3609,6 +3657,10 @@ $Window.Add_Closed({
     $PhoneLoadTimer.Stop()
     if ($script:KeyFallbackTimer) { $script:KeyFallbackTimer.Stop() }
     if ($script:HotkeyListener) { $script:HotkeyListener.Dispose() }
+    if ($script:SingleInstanceMutex) {
+        try { if ($script:SingleInstanceCreated) { $script:SingleInstanceMutex.ReleaseMutex() } } catch { }
+        try { $script:SingleInstanceMutex.Dispose() } catch { }
+    }
     try { $OverlayWindow.Close() } catch { }
     try { $PhoneWindow.Close() } catch { }
 })
